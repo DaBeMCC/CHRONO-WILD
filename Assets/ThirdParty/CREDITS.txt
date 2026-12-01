@@ -1,0 +1,13 @@
+Third-party assets (all CC0 1.0 · public domain, no attribution required; credited anyway)
+
+Quaternius · Animated LowPoly Dinosaurs (Dec 2018)
+  https://quaternius.itch.io/animated-lowpoly-dinosaurs  (CC0)
+  -> Assets/ThirdParty/Quaternius/Dinosaurs/*.fbx
+
+OpenGameArt · "CC0 Deep Monster Roar"
+  https://opengameart.org/content/cc0-deep-monster-roar  (CC0)
+  -> Assets/ThirdParty/OpenGameArt/monster_roar.wav (original) and Resources/SurvivalSounds/RexRoar.wav
+
+OpenGameArt · "T-rex Calls"
+  https://opengameart.org/content/t-rex-calls  (CC0)
+  -> Assets/ThirdParty/OpenGameArt/t-rex_calls.mp3 (original), cut into Resources/SurvivalSounds/RexRoar_2..5 and RexHuff, RexHuff_2
