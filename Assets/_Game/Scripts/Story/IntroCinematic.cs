@@ -22,7 +22,7 @@ namespace ChronoWild.Story
         public DebugFirstPersonController controller;
         public bool playOnStart = true;
         [Tooltip("Time of day the story begins at.")]
-        public float startHour = 7.2f;
+        public float startHour = 16.75f;
 
         [Header("Cinematic quality (only while the in-engine shots play)")]
         [Tooltip("Shadows reach the far side of the island, so wide shots keep their depth.")]
@@ -420,7 +420,7 @@ namespace ChronoWild.Story
             controller.enabled = true;
             var mission = MissionDirector.Instance;
             if (mission != null && !quiet)
-                mission.ShowMessage("Diario de la expedición, día 1. El salto falló y la máquina quedó destrozada. Sus piezas y nuestras provisiones están repartidas por la isla. Sigue la luz.", 10f, mission.introVoice);
+                mission.ShowMessage("Diario de la expedición, día 1. El salto falló y la máquina quedó destrozada. Sus piezas y nuestras provisiones están repartidas por la isla. El escáner de la máquina (Q) capta su señal.", 10f, mission.introVoice);
         }
 
         void Update()

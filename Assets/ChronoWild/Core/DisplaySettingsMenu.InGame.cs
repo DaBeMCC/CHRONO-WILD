@@ -23,10 +23,10 @@ namespace ChronoWild.Core
                 child.gameObject.SetActive(false);
 
             if (pause.TryGetComponent<Image>(out var shade))
-                shade.color = new Color(.025f, .04f, .035f, .73f);
+                shade.color = new Color(.02f, .02f, .02f, .96f);
 
             pauseShell = CreateRect(host, "Menú de pausa", 0, 0, 844, 465);
-            pauseShell.gameObject.AddComponent<Image>().color = PanelColor;
+            
             CreateText(pauseShell, "CHRONO WILD", -141, 178, 480, 30, 22, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
             var heading = CreateText(pauseShell, "PAUSA", 263, 178, 232, 30, 18, TextAnchor.MiddleRight);
             heading.color = MutedColor;
@@ -44,11 +44,11 @@ namespace ChronoWild.Core
             }
 
             var game = pausePages[0];
-            CreateText(game, "Partida en curso", 0, 94, 698, 52, 39, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
+            CreateText(game, "PARTIDA", 0, 94, 698, 52, 25, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
             CreateRule(game, 0, 55, 698, 1, DividerColor);
             resumeButton = CreateButton(game, "Reanudar", -172, -3, 354, 50, states.Resume);
             resumeButton.image.color = AccentColor;
-            resumeButton.GetComponentInChildren<Text>().color = InkColor;
+            resumeButton.GetComponentInChildren<Text>(true).color = InkColor;
             CreateButton(game, "Volver al menú principal", -172, -66, 354, 50, states.MainMenu);
             if (tip != null)
             {
@@ -65,13 +65,14 @@ namespace ChronoWild.Core
             }
 
             BuildDisplayPanel(pausePages[1]);
-            panel.localScale = Vector3.one * .78f;
+            panel.localScale = Vector3.one * .68f;
+            panel.anchoredPosition = new Vector2(0, -8);
 
             var controls = pausePages[2];
-            CreateText(controls, "Audio y controles", 0, 94, 698, 52, 39, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
+            CreateText(controls, "AUDIO Y CONTROLES", 0, 94, 698, 52, 25, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
             CreateRule(controls, 0, 55, 698, 1, DividerColor);
             AddSlider(controls, "Volumen", 10, volume, 0, 1, AudioListener.volume, states.SetVolume);
-            AddSlider(controls, "Sensibilidad", -64, sensitivity, .02f, .4f, .12f, states.SetSensitivity);
+            AddSlider(controls, "Sensibilidad", -64, sensitivity, .02f, .4f, GameStateController.SavedSensitivity, states.SetSensitivity);
 
             FitPause();
         }
@@ -139,7 +140,10 @@ namespace ChronoWild.Core
             for (int i = 0; i < pausePages.Length; i++)
             {
                 pausePages[i].gameObject.SetActive(i == tab);
-                SetRateStyle(pauseTabs[i], pauseTabs[i].GetComponentInChildren<Text>(), i == tab);
+                pauseTabs[i].image.color = new Color(1,1,1,.015f);
+                var label = pauseTabs[i].GetComponentInChildren<Text>(true);
+                label.color = i == tab ? AccentColor : TextColor;
+                label.fontStyle = FontStyle.Bold;
             }
             EventSystem.current?.SetSelectedGameObject((tab == 0 ? resumeButton : pauseTabs[tab]).gameObject);
         }

@@ -21129,6 +21129,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &24381619
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -42006,6 +42008,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &49294428
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -317704,6 +317708,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &343886736
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -320985,6 +320991,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &347914307
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -373095,6 +373103,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &405626122
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -409439,6 +409449,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &446332102
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -487825,6 +487837,123 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 530153511}
   m_Mesh: {fileID: 4300000, guid: a6d48b9feb658f7dcb33fc3bf38505a6, type: 2}
+--- !u!1 &530189634
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 530189638}
+  - component: {fileID: 530189637}
+  - component: {fileID: 530189636}
+  - component: {fileID: 530189635}
+  - component: {fileID: 530189639}
+  - component: {fileID: 530189640}
+  m_Layer: 0
+  m_Name: 50 Final del juego
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &530189635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 530189634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da6e3615ebef3126f8757901143588f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.EndGameDirector
+  repairSeconds: 45
+  repairRadius: 14
+  interactRadius: 4.5
+--- !u!114 &530189636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 530189634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3988091511a6b8ca0a978060bb0374b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.PredatorDirector
+  raptorPrefab: {fileID: 4509291823319851827, guid: c8145b48df2da3029bba91cfff4195dd, type: 3}
+  guardDistance: 35
+  huntDistance: {x: 65, y: 90}
+  maxPack: 5
+  waterLevel: 0.6
+  nightHunts: 1
+--- !u!114 &530189637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 530189634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d1bf76093a8064ed8dd92fc00089160, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.PartHunt
+  scatterMin: 30
+  scatterMax: 75
+  scannerCooldown: 45
+  scannerEnergy: 0.03
+--- !u!4 &530189638
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 530189634}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &530189639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 530189634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8fd8f9bc57396782a4c2fb9ac7666af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.SurvivalDirector
+  buildUp: {x: 55, y: 140}
+  relax: {x: 45, y: 100}
+  peakThreshold: 0.7
+  calmThreshold: 0.22
+  decayPerSecond: 0.035
+  telegraphSeconds: 6
+  pickupShuffle: 0.4
+  pickupShuffleRadius: 12
+--- !u!114 &530189640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 530189634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52127d1b02b4681493b33831fde7bac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.StarterGuide
 --- !u!1001 &530203489
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -498143,6 +498272,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &538734359
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -590812,6 +590943,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &635599708
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -591762,6 +591895,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &637061535
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -679487,6 +679622,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &732701691
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -685170,6 +685307,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &737661774
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -817317,6 +817456,7 @@ MonoBehaviour:
   impactDays: 15
   finalEntry: "Tenemos todas las piezas. Con el n\xFAcleo en su sitio podemos reparar la m\xE1quina. Quiz\xE1 volvamos a casa antes de que caiga el cielo."
   hudVisible: 1
+  guideBeams: 1
   introVoice: {fileID: 8300000, guid: 21f669849a21342258a74623241440be, type: 3}
   finalVoice: {fileID: 8300000, guid: fcd41101e33cdfa26b22a5b3e0a7d92f, type: 3}
   voiceVolume: 1
@@ -887601,6 +887741,7 @@ Transform:
   - {fileID: 297952320}
   - {fileID: 1370263508}
   - {fileID: 1561816606}
+  - {fileID: 974959382}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &965789915
@@ -899115,6 +899256,76 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 7611092693582922439, guid: bd7f96859d4645f67a1f739a59c46840, type: 3}
   m_PrefabInstance: {fileID: 974958890}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &974959381
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 965768996}
+    m_Modifications:
+    - target: {fileID: 3164679937884492210, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_Name
+      value: TRex
+      objectReference: {fileID: 0}
+    - target: {fileID: 5718105701146665526, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: target
+      value: 
+      objectReference: {fileID: 1204781502}
+    - target: {fileID: 5718105701146665526, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: waterLevel
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 200
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 6.4402075
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 225
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.49182737
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.87069273
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+--- !u!4 &974959382 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8884994378560786276, guid: d30592b700c97e69580242eed2a82cae, type: 3}
+  m_PrefabInstance: {fileID: 974959381}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &974964582
 PrefabInstance:
@@ -959431,6 +959642,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1036581161
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1070531,6 +1070744,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1 &1161728923
 GameObject:
   m_ObjectHideFlags: 0
@@ -1085552,6 +1085767,38 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1064654161170949989, guid: 367b9d88b6dea963696096b4e9f87498, type: 3}
   m_PrefabInstance: {fileID: 1177534633}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1177589509
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1177589510}
+  m_Layer: 0
+  m_Name: T-Rex
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1177589510
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1177589509}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1287158260}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1177744651
 GameObject:
   m_ObjectHideFlags: 0
@@ -1109339,6 +1109586,8 @@ GameObject:
   - component: {fileID: 1204781509}
   - component: {fileID: 1204781508}
   - component: {fileID: 1204781510}
+  - component: {fileID: 1204781511}
+  - component: {fileID: 1204781512}
   m_Layer: 0
   m_Name: Review Player
   m_TagString: Untagged
@@ -1109380,6 +1109629,9 @@ MonoBehaviour:
   lookSensitivity: 0.12
   handleCursor: 1
   cameraPivot: {fileID: 1905234107}
+  waterLevel: -Infinity
+  swimSpeed: 2.4
+  floatDepth: 1.45
 --- !u!143 &1204781501
 CharacterController:
   m_ObjectHideFlags: 0
@@ -1109434,6 +1109686,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 77ee58bec05549f948c1e2a912043686, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChronoWild.Runtime::ChronoWild.Water.WaterPhysicsTester
+  rightClickThrows: 0
   stonePrefab: {fileID: 4766335489059413156, guid: f43c6c8c1792d370bad3efb838a6a27e, type: 3}
   throwSpeed: 16
   stoneScale: 0.28
@@ -1109629,6 +1109882,39 @@ MonoBehaviour:
   waterMaterial: {fileID: 2100000, guid: 9d9f90793fb067d43a1b7fe2086bad76, type: 2}
   previewShader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
   flameTemplate: {fileID: 2100000, guid: 3441872cd0b910497ba43b26f2a213c6, type: 2}
+--- !u!114 &1204781511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1204781498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d422316b84365dea6971b11c97bad7d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.PlayerHazards
+  safeDrop: 6
+  damagePerMetre: 9
+  graceSeconds: 5
+  breathSeconds: 20
+  swimStaminaPerSecond: 0.3
+  burnDamagePerSecond: 12
+--- !u!114 &1204781512
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1204781498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e4e9ee17156920876f1dd69cf46a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Game.ThreatSense
+  hearingRange: 45
+  strikeRange: 8
+  heartbeatRange: 18
 --- !u!1001 &1205103833
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1121503,6 +1121789,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1218410546
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1172458,6 +1172746,38 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6695113078933808586, guid: 2206653d1a3518107b85a59e5b4f7ab0, type: 3}
   m_PrefabInstance: {fileID: 1273873115}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1274075489
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1274075490}
+  m_Layer: 0
+  m_Name: T-Rex
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1274075490
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1274075489}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1539023081}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1274075651
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1185829,6 +1186149,68 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 8768735763820180562, guid: c05972a159d3f8fe8969e7d154341ec3, type: 3}
   m_PrefabInstance: {fileID: 1287004757}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1287158259
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1177589510}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_Name
+      value: Trex
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+--- !u!4 &1287158260 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+  m_PrefabInstance: {fileID: 1287158259}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1287223342
 PrefabInstance:
@@ -1199336,6 +1199718,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1298885484
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1281818,7 +1282202,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ChronoWild.Runtime::ChronoWild.World.DayNightCycle
   dayLengthMinutes: 24
-  hour: 9
+  hour: 16.75
   day: 1
   paused: 0
   mainLight: {fileID: 316177278}
@@ -1300315,6 +1300699,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1410271070
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1415807,6 +1416193,80 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1538969788}
   m_Mesh: {fileID: 4300000, guid: 52c56b478208243768b9aea3962c9100, type: 2}
+--- !u!1001 &1539023080
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1274075490}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+      propertyPath: m_Name
+      value: T-Rex Modelo
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+--- !u!4 &1539023081 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2df059ca020d4d3f1b76976a6c368b44, type: 3}
+  m_PrefabInstance: {fileID: 1539023080}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1539110726
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1455880,6 +1456340,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1 &1578826955
 GameObject:
   m_ObjectHideFlags: 0
@@ -1494581,6 +1495043,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1 &1619197666
 GameObject:
   m_ObjectHideFlags: 0
@@ -1534674,6 +1535138,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1659633148
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1629621,6 +1630087,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1757978194
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1644742,6 +1645210,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1772881652
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1702799,6 +1703269,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1837379185
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1834343,6 +1834815,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &1980019014
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1845066,7 +1845540,7 @@ MonoBehaviour:
   playerCamera: {fileID: 1905234109}
   controller: {fileID: 1204781500}
   playOnStart: 1
-  startHour: 7.2
+  startHour: 16.75
   cinematicShadowDistance: 450
   cinematicLodBias: 4
   video: {fileID: 1990591841}
@@ -1901562,6 +1902036,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e490d9c645fbc5c5b1fa6e3442c96c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronoWild.Survival.FellableTree
+  requiredStrikes: 4
+  logYield: 3
 --- !u!1001 &2055782018
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1989891,3 +1990367,6 @@ SceneRoots:
   - {fileID: 1792831701}
   - {fileID: 1190491091}
   - {fileID: 726244429}
+  - {fileID: 530189638}
+  - {fileID: 1177589510}
+  - {fileID: 1274075490}

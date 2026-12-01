@@ -3,9 +3,14 @@ using UnityEngine.InputSystem;
 
 namespace ChronoWild.Water
 {
-    /// <summary>Development helper: the right mouse button throws a stone to try out the water.</summary>
+    /// <summary>
+    /// Development helper: with <see cref="rightClickThrows"/> on, the right mouse button throws a
+    /// stone to try out the water. Off by default: in the game the right button throws the spear.
+    /// </summary>
     public class WaterPhysicsTester : MonoBehaviour
     {
+        [Tooltip("Development only. In the game the right mouse button throws the spear.")]
+        public bool rightClickThrows;
         public GameObject stonePrefab;
         public float throwSpeed = 16f;
         public float stoneScale = 0.28f;
@@ -14,7 +19,7 @@ namespace ChronoWild.Water
         void Update()
         {
             var mouse = Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
+            if (rightClickThrows && mouse != null && mouse.rightButton.wasPressedThisFrame)
                 Throw();
         }
 

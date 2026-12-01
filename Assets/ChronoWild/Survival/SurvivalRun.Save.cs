@@ -27,11 +27,14 @@ namespace ChronoWild.Survival
             public int[] tools;
             public int equipped;
             public float torchFuel;
+            public int arrows;
             public PieceData[] pieces;
             public float[] felledTrees;                   // x, y, z triples
             public float[] looseLogs;                     // x, y, z, yaw
             public int[] takenPickups;                    // non-respawning pickups already collected
             public bool[] parts;
+            public int partSeed;
+            public int[] expeditionStock;
         }
 
         [Serializable]
@@ -49,7 +52,42 @@ namespace ChronoWild.Survival
         static string SavePath => Path.Combine(Application.persistentDataPath, "chronowild_survival.json");
         public static bool HasSave => File.Exists(SavePath);
 
-        void SaveGame()
+        /// <summary>Scatter seed of the saved game, read before the island finishes loading.</summary>
+        public static int? SavedPartSeed()
+        {
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
+                return data != null && data.partSeed != 0 ? data.partSeed : (int?)null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Day of the saved game, for the main menu's "Continuar" entry.</summary>
+        public static int? SavedDay()
+        {
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
+                return data != null && data.day > 0 ? data.day : (int?)null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Removes the saved game (the run ended: escaped, or the meteor fell).</summary>
+        public static void DeleteSave()
+        {
+            if (File.Exists(SavePath))
+                File.Delete(SavePath);
+        }
+
+        bool SaveGame()
         {
             var clock = DayNightCycle.Instance;
             var data = new SaveData
@@ -64,10 +102,14 @@ namespace ChronoWild.Survival
                 rawMeat = Remaining(rawMeat),
                 cookedMeat = Remaining(cookedMeat),
                 carriedLogs = carriedLogs,
-                tools = ToInts(owned),
+                // A spear lying where it was thrown still belongs to the player.
+                tools = ToInts(SpearThrown ? new HashSet<Tool>(owned) { Tool.Spear } : owned),
+                arrows = arrows,
                 equipped = (int)equipped,
                 torchFuel = torchFuel,
                 parts = MissionDirector.Instance != null ? MissionDirector.Instance.CollectedFlags() : null,
+                partSeed = Game.PartHunt.Seed,
+                expeditionStock = (int[])expeditionStock.Clone(),
             };
 
             var pieces = new List<PieceData>();
@@ -104,12 +146,17 @@ namespace ChronoWild.Survival
 
             try
             {
-                File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+                string temporary = SavePath + ".tmp";
+                File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
+                if (File.Exists(SavePath)) File.Replace(temporary, SavePath, null);
+                else File.Move(temporary, SavePath);
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"Could not save the game: {e.Message}");
                 Notify("No se pudo guardar la partida.");
+                return false;
             }
         }
 
@@ -130,11 +177,18 @@ namespace ChronoWild.Survival
             if (data == null)
                 yield break;
 
+            GetComponent<Game.PlayerHazards>()?.Grace();
             var body = GetComponent<CharacterController>();
             if (body != null) body.enabled = false;
             transform.SetPositionAndRotation(new Vector3(data.position[0], data.position[1], data.position[2]), Quaternion.Euler(0, data.yaw, 0));
             if (body != null) body.enabled = true;
 
+            if (data.expeditionStock != null)
+                for (int i = 0; i < Mathf.Min(expeditionStock.Length, data.expeditionStock.Length); i++)
+                {
+                    expeditionStock[i] = Mathf.Max(0, data.expeditionStock[i]);
+                    if (expeditionCaches[i]) expeditionCaches[i].gameObject.SetActive(expeditionStock[i] > 0);
+                }
             health.Restore(data.health);
             Hunger = data.hunger;
             Hydration = data.hydration;
@@ -157,6 +211,7 @@ namespace ChronoWild.Survival
             carriedLogs = Mathf.Clamp(data.carriedLogs, 0, MaxCarriedLogs);
             owned.Clear();
             if (data.tools != null) foreach (var t in data.tools) owned.Add((Tool)t);
+            arrows = data.arrows;
             torchFuel = data.torchFuel;
             Equip(owned.Contains((Tool)data.equipped) ? (Tool)data.equipped : Tool.None);
 
@@ -172,11 +227,12 @@ namespace ChronoWild.Survival
 
             if (data.felledTrees != null)
             {
-                var trees = FindObjectsByType<FellableTree>(FindObjectsSortMode.None);
+                var trees = FindObjectsByType<FellableTree>();
                 for (int i = 0; i + 2 < data.felledTrees.Length; i += 3)
                 {
                     var spot = new Vector3(data.felledTrees[i], data.felledTrees[i + 1], data.felledTrees[i + 2]);
                     felledTrees.Add(spot);
+                    bool matched = false;
                     foreach (var tree in trees)
                         if (tree != null && (tree.transform.position - spot).sqrMagnitude < .5f)
                         {
@@ -184,7 +240,17 @@ namespace ChronoWild.Survival
                                 ? Mathf.Clamp(capsule.radius * Mathf.Max(tree.transform.lossyScale.x, tree.transform.lossyScale.z), .28f, .68f) : .48f;
                             tree.MarkFelled();
                             CreateStump(spot, radius);
+                            matched = true;
                         }
+                    // A forest tree that only became fellable when the axe touched it.
+                    var forest = matched ? null : FellableTree.FindAt(spot);
+                    if (forest != null)
+                    {
+                        float radius = forest.TryGetComponent<CapsuleCollider>(out var capsule)
+                            ? Mathf.Clamp(capsule.radius * Mathf.Max(forest.transform.lossyScale.x, forest.transform.lossyScale.z), .28f, .68f) : .48f;
+                        forest.MarkFelled();
+                        CreateStump(spot, radius);
+                    }
                 }
             }
 

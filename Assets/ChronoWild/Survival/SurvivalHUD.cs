@@ -13,13 +13,13 @@ namespace ChronoWild.Survival
     /// Survival interface: compact needs bar (TAB expands it), prompts, the tool bar and the
     /// backpack with three pages — blueprints (B), crafting and food.
     /// </summary>
-    internal sealed class SurvivalHUD : MonoBehaviour
+    internal sealed partial class SurvivalHUD : MonoBehaviour
     {
-        static readonly Color Panel = new Color32(19, 29, 27, 250);
+        static readonly Color Panel = new Color32(17, 24, 23, 240);
         static readonly Color Secondary = new Color32(38, 51, 47, 255);
         static readonly Color Accent = new Color32(232, 184, 111, 255);
         static readonly Color Ink = new Color32(25, 27, 21, 255);
-        static readonly Color Foreground = new Color32(242, 239, 227, 255);
+        static readonly Color Foreground = new Color32(248, 242, 222, 255);
         static readonly Color Muted = new Color32(176, 192, 179, 255);
         static readonly Color Warning = new Color32(241, 130, 105, 255);
         static readonly Color[] MeterColors = { new Color32(219, 107, 100, 255), Accent,
@@ -36,7 +36,8 @@ namespace ChronoWild.Survival
         Font font, titleFont;
         RectTransform dashboard, inventory, card;
         CanvasGroup details;
-        Text prompt, notice, toolbar, supplies, recipeTitle, recipeDescription, tabLabel, chipsTitle;
+        Text countdown, phoneObjective;
+        Text critical, prompt, notice, toolbar, supplies, recipeTitle, recipeDescription, tabLabel, chipsTitle;
         Button close, action;
         RawImage preview;
         readonly Button[] tabs = new Button[TabNames.Length];
@@ -47,7 +48,83 @@ namespace ChronoWild.Survival
         readonly int[] shownPercent = { 100, 100, 100, 100, 100 };
         readonly RawImage[] icons = new RawImage[MeterNames.Length];
         int tab, selected;
+        Game.PlayerHazards hazards;
+        Game.PartHunt hunt;
         bool detailsOpen;
+        internal bool PhoneVisible => detailsOpen && dashboard && dashboard.gameObject.activeInHierarchy;
+        Image[] arcs = new Image[5];
+        RectTransform heading;
+        RawImage mapView;
+        Texture2D terrainMap;
+        Terrain mappedTerrain;
+        Sprite disc, ring;
+
+        Sprite HudSprite(string name)
+        {
+            var tex = Resources.Load<Texture2D>("Telefono/"+name);
+            return Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f));
+        }
+
+        void BuildCompass()
+        {
+            disc = HudSprite("Disco");
+            ring = HudSprite("Anillo");
+            var hub = Rect(dashboard,"Brújula y constantes",0,0,145,145);
+            hub.anchorMin = hub.anchorMax = new Vector2(1,0);
+            hub.anchoredPosition = new Vector2(-112,114);
+            Background(hub,new Color32(18,25,28,230),false).sprite = disc;
+            var mask = Rect(hub,"Mapa local",0,0,115,115);
+            Background(mask,Color.white,false).sprite = disc;
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            mapView = Graphic(Rect(mask,"Relieve",0,0,115,115));
+            mapView.color = new Color32(170,186,159,255);
+            heading = Label(hub,"▲",0,0,36,30,22,Color.white,TextAnchor.MiddleCenter).rectTransform;
+            AddShadow(heading.GetComponent<Text>());
+            Label(hub,"N",0,47,26,17,13,Ink,TextAnchor.MiddleCenter);
+            for (int i=0;i<5;i++)
+            {
+                var arc = Background(Rect(hub,MeterNames[i],0,0,140,140),MeterColors[i],false);
+                arc.sprite = ring;
+                arc.type = Image.Type.Filled;
+                arc.fillMethod = Image.FillMethod.Radial360;
+                arc.rectTransform.localRotation = Quaternion.Euler(0,0,-72*i);
+                arcs[i] = arc;
+                float angle = (i*30-60)*Mathf.Deg2Rad;
+                var icon = Graphic(Rect(hub,MeterNames[i],89*Mathf.Sin(angle),89*Mathf.Cos(angle),20,20));
+                icon.texture = Resources.Load<Texture2D>("SurvivalGuide/"+MeterIcons[i]);
+                icons[i] = icon;
+            }
+            tabLabel = Label(hub,"TAB MÓVIL",0,-88,135,20,14,Foreground,TextAnchor.MiddleCenter);
+            AddShadow(tabLabel);
+        }
+
+        void UpdateCompass()
+        {
+            heading.localRotation = Quaternion.Euler(0,0,-run.transform.eulerAngles.y);
+            var terrain = Terrain.activeTerrain;
+            if (!terrain) return;
+            var data = terrain.terrainData;
+            if (terrain != mappedTerrain)
+            {
+                mappedTerrain = terrain;
+                if (terrainMap) Destroy(terrainMap);
+                terrainMap = new Texture2D(128,128,TextureFormat.RGB24,false);
+                terrainMap.wrapMode = TextureWrapMode.Clamp;
+                var pixels = new Color[128*128];
+                for (int y=0;y<128;y++)
+                    for (int x=0;x<128;x++)
+                    {
+                        float height = data.GetInterpolatedHeight(x/127f,y/127f);
+                        float band = Mathf.Repeat(height,8f);
+                        pixels[y*128+x] = Color.Lerp(new Color(.35f,.46f,.42f),new Color(.89f,.87f,.65f),Mathf.Clamp01(height/90f)) * (band<1 ? .84f : 1);
+                    }
+                terrainMap.SetPixels(pixels);
+                terrainMap.Apply();
+                mapView.texture = terrainMap;
+            }
+            Vector3 local = run.transform.position - terrain.transform.position;
+            mapView.uvRect = new Rect((local.x-90)/data.size.x,(local.z-90)/data.size.z,180/data.size.x,180/data.size.z);
+        }
         float refreshAt;
 
         internal void Initialize(SurvivalRun survival, GameStateController controller)
@@ -71,35 +148,34 @@ namespace ChronoWild.Survival
             dashboard = Rect((RectTransform)transform, "Supervivencia", 0, 0, 0, 0);
             Stretch(dashboard);
 
-            var compact = Rect(dashboard, "Iconos de supervivencia", 0, 0, 350, 57);
-            PinToBottom(compact, new Vector2(42, 33));
-            Background(compact, Panel, false);
-            for (int i = 0; i < icons.Length; i++)
-            {
-                var icon = Graphic(Rect(compact, MeterNames[i], -146 + 48 * i, 0, 27, 27));
-                icon.texture = Resources.Load<Texture2D>("SurvivalGuide/" + MeterIcons[i]);
-                icon.color = MeterColors[i];
-                icons[i] = icon;
-            }
-            Background(Rect(compact, "Separador", 104, 0, 1, 30), Secondary, false);
-            tabLabel = Label(compact, "TAB  +", 140, 0, 58, 31, 18, Muted, TextAnchor.MiddleCenter);
-            tabLabel.font = titleFont;
+            BuildCompass();
 
-            var expanded = Rect(dashboard, "Medidores", 0, 0, 350, 196);
+            var expanded = Rect(dashboard, "Teléfono de expedición", 0, 0, 360, 764);
             PinToBottom(expanded, new Vector2(42, 99));
-            Background(expanded, Panel, false);
+            Background(expanded, new Color32(65,69,73,255), false);
+            Background(Rect(expanded, "Pantalla", 0, 0, 350, 754), new Color32(17,20,24,255), false);
+            Background(Rect(expanded, "Auricular", 0, 354, 62, 10), Ink, false);
+            Label(expanded, "IMPACTO ESTIMADO", 0, 207, 302, 26, 17, Muted);
+            countdown = Label(expanded, "", 0, 166, 302, 52, 37, Accent);
+            countdown.font = titleFont;
+            Label(expanded, "SIGNOS VITALES", 0, 112, 302, 24, 16, Muted);
+            phoneObjective = Label(expanded, "", 0, -164, 302, 137, 17, Foreground);
             details = expanded.gameObject.AddComponent<CanvasGroup>();
             details.alpha = 0;
             details.blocksRaycasts = false;
             for (int i = 0; i < meters.Length; i++)
                 meters[i] = BuildMeter(expanded, i);
 
+            BuildPhonePages(expanded);
+            critical = Label(dashboard, "", 0, 0, 520, 32, 19, Warning, TextAnchor.MiddleLeft);
+            PinToBottom(critical.rectTransform, new Vector2(42, 100));
+            AddShadow(critical);
             prompt = Label(dashboard, "", 0, -137, 1180, 46, 25, Foreground, TextAnchor.MiddleCenter);
             notice = Label(dashboard, "", 0, -188, 1000, 34, 22, Accent, TextAnchor.MiddleCenter);
             toolbar = Label(dashboard, "", 0, 0, 760, 34, 19, Muted, TextAnchor.MiddleRight);
             toolbar.rectTransform.anchorMin = toolbar.rectTransform.anchorMax = new Vector2(1, 0);
             toolbar.rectTransform.pivot = new Vector2(1, 0);
-            toolbar.rectTransform.anchoredPosition = new Vector2(-42, 44);
+            toolbar.rectTransform.anchoredPosition = new Vector2(-228, 44);
             AddShadow(prompt);
             AddShadow(notice);
             AddShadow(toolbar);
@@ -161,6 +237,11 @@ namespace ChronoWild.Survival
 
         void OnDestroy()
         {
+            if (terrainMap) Destroy(terrainMap);
+            if (disc) Destroy(disc);
+            if (ring) Destroy(ring);
+            if (cameraPreview) { cameraPreview.Release(); Destroy(cameraPreview); }
+            if (photoTexture) Destroy(photoTexture);
             if (states != null)
                 states.StateChanged -= OnState;
             if (run != null)
@@ -181,6 +262,7 @@ namespace ChronoWild.Survival
                 MissionDirector.Instance.InterfaceOpen = open;
             if (open)
             {
+                SurvivalSounds.Play(Cue.Rustle, .22f);
                 Refresh();
                 FitCard();
                 EventSystem.current?.SetSelectedGameObject(entries[selected].gameObject);
@@ -226,8 +308,9 @@ namespace ChronoWild.Survival
 
             if (Keyboard.current?.tabKey.wasPressedThisFrame == true)
                 ToggleDetails();
+            if (detailsOpen) UpdatePhoneKeys();
             details.alpha = Mathf.MoveTowards(details.alpha, detailsOpen ? 1 : 0, Time.unscaledDeltaTime * 7);
-            ((RectTransform)details.transform).anchoredPosition = new Vector2(42, Mathf.Lerp(91, 99, details.alpha));
+            UpdatePhonePose();
 
             UpdateMeter(0, health.Current / (float)PlayerHealth.Maximum);
             UpdateMeter(1, run.Hunger);
@@ -237,16 +320,47 @@ namespace ChronoWild.Survival
             if (Time.unscaledTime < refreshAt)
                 return;
             refreshAt = Time.unscaledTime + .08f;
+            UpdateCompass();
+            string need = health.Current <= 25 ? "Salud crítica" : run.Hydration < .2f ? "Necesitas agua" :
+                run.Hunger < .35f ? "Busca brotes o caza y asa carne" : run.Energy < .18f ? "Busca un refugio para descansar" : "";
+            if (detailsOpen)
+            {
+                var mission = MissionDirector.Instance;
+                var clock = World.DayNightCycle.Instance;
+                if (mission && clock)
+                {
+                    int minutes = Mathf.Max(0, Mathf.CeilToInt((mission.DaysLeft * 24f - clock.hour) * 60f));
+                    countdown.text = $"{minutes / 1440} d  {minutes / 60 % 24:00} h  {minutes % 60:00} m";
+                    countdown.color = minutes < 1440 ? Warning : Accent;
+                    string task = !string.IsNullOrEmpty(mission.Objective) ? mission.Objective : Game.StarterGuide.CurrentObjective;
+                    string action = run.AtCampfire ? "Z dormir · E cocinar" : "Q escanear · B construir";
+                    phoneObjective.text = $"PIEZAS   {mission.Recovered}/{mission.parts.Length}\n{task}\n\n{action}";
+                }
+            }
+            critical.text = need;
+            critical.rectTransform.anchoredPosition = new Vector2(42, 100 + details.alpha * ((RectTransform)details.transform).rect.height * details.transform.localScale.y);
             prompt.text = run.Hint ?? "";
+            hazards ??= run.GetComponent<Game.PlayerHazards>();
+            if (hazards != null && (hazards.Underwater || hazards.Oxygen01 < .999f))
+                prompt.text = hazards.Oxygen01 <= 0 ? "¡SIN AIRE! Sube a la superficie (Espacio)"
+                    : $"Oxígeno {Mathf.CeilToInt(hazards.Oxygen01 * 100)} %" + (hazards.Underwater ? "   ·   Espacio: subir   C: bucear" : "");
+            hunt ??= FindAnyObjectByType<Game.PartHunt>();
             notice.text = Time.time < run.NoticeUntil ? run.Notice : "";
             string logs = run.CarriedLogs > 0 ? $"Troncos {run.CarriedLogs}/{SurvivalRun.MaxCarriedLogs} · G soltar     " : "";
-            toolbar.text = logs + run.ToolKeys();
+            string scanner = hunt == null ? "" : hunt.ScannerReadyIn > 0 ? $"Q escáner {Mathf.CeilToInt(hunt.ScannerReadyIn)} s     " : "Q escáner listo     ";
+            toolbar.text = scanner + logs + run.ToolKeys();
         }
 
         void ToggleDetails()
         {
             detailsOpen = !detailsOpen;
-            tabLabel.text = detailsOpen ? "TAB  −" : "TAB  +";
+            if (detailsOpen)
+            {
+                locked = true;
+                app = -1;
+                RefreshPhone();
+            }
+            tabLabel.text = detailsOpen ? "TAB CERRAR" : "TAB MÓVIL";
         }
 
         void UpdateMeter(int i, float value)
@@ -254,6 +368,7 @@ namespace ChronoWild.Survival
             var anchor = meters[i].rectTransform.anchorMax;
             anchor.x = Mathf.MoveTowards(anchor.x, value, Time.unscaledDeltaTime * 2.5f);
             meters[i].rectTransform.anchorMax = anchor;
+            arcs[i].fillAmount = Mathf.Clamp01(value)*.19f;
             icons[i].color = Color.Lerp(Warning, MeterColors[i], Mathf.SmoothStep(0, 1, value * 4));
             int percent = Mathf.RoundToInt(value * 100);
             if (details.alpha > .001f && shownPercent[i] != percent)
@@ -354,6 +469,8 @@ namespace ChronoWild.Survival
             if (tab == 1)
             {
                 var r = SurvivalRun.ToolRecipes[i];
+                if (r.Tool == SurvivalRun.Tool.Arrows)
+                    return $"{r.Name} · tienes {run.Arrows}";
                 return run.Owns(r.Tool) ? r.Name + " · tienes" : r.Name;
             }
             var c = SurvivalRun.Consumables[i];

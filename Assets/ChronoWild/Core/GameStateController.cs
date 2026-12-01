@@ -20,7 +20,12 @@ namespace ChronoWild.Core
         public bool backpackEnabled = true;
         public event Action<float> SensitivityChanged;
         AsyncOperation returnToMenu;
-        void Awake() { Instance = this; Time.timeScale = 1; if (!player) player = FindAnyObjectByType<PrototypePlayer>(); Apply(); }
+        const string VolumeKey = "cw_volume", SensitivityKey = "cw_sensitivity";
+        /// <summary>Look sensitivity saved from the pause menu (0.12 by default).</summary>
+        public static float SavedSensitivity => PlayerPrefs.GetFloat(SensitivityKey, .12f);
+        void Awake() { Instance = this; Time.timeScale = 1; if (!player) player = FindAnyObjectByType<PrototypePlayer>(); AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f); Apply(); }
+        // Listeners subscribe in OnEnable, so the saved sensitivity goes out once everything is awake.
+        void Start() { if (PlayerPrefs.HasKey(SensitivityKey)) SetSensitivity(SavedSensitivity); }
         void OnDestroy() { if (Instance == this) Instance = null; Time.timeScale = 1; }
         void Update()
         {
@@ -58,7 +63,7 @@ namespace ChronoWild.Core
                 ? SceneManager.LoadSceneAsync("MainMenu")
                 : SceneManager.LoadSceneAsync(Mathf.Max(currentScene, 0));
         }
-        public void SetSensitivity(float value) { if (player) player.mouseSensitivity = value; SensitivityChanged?.Invoke(value); }
-        public void SetVolume(float value) => AudioListener.volume = value;
+        public void SetSensitivity(float value) { if (player) player.mouseSensitivity = value; SensitivityChanged?.Invoke(value); PlayerPrefs.SetFloat(SensitivityKey, value); }
+        public void SetVolume(float value) { AudioListener.volume = value; PlayerPrefs.SetFloat(VolumeKey, value); }
     }
 }

@@ -33,6 +33,9 @@ namespace ChronoWild.Story
         MaterialPropertyBlock block;
         float fade = 1f;
         float baseLight;
+        float responseUntil;
+        public float SignalStrength { get; set; } = 1f;
+        public void AnswerScanner() => responseUntil = Time.time + 8f;
         Vector3 restPosition;
 
         void Awake()
@@ -42,6 +45,13 @@ namespace ChronoWild.Story
             beamRenderer = beam != null ? beam.GetComponent<Renderer>() : null;
             baseLight = glowLight != null ? glowLight.intensity : 0f;
             restPosition = transform.position;
+        }
+
+        /// <summary>Moves the part to a new resting spot (scattered at the start of a survival game).</summary>
+        public void Relocate(Vector3 position, float yaw)
+        {
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            restPosition = position;
         }
 
         public void SetGuided(bool guided)
@@ -84,15 +94,17 @@ namespace ChronoWild.Story
             // Once recovered its last light dies out and it is stowed.
             UpdateBeam();
             fade = Mathf.MoveTowards(fade, Collected ? 0f : 1f, Time.deltaTime * 1.4f);
+            float response = !Collected && responseUntil > Time.time ? Mathf.Pow(.5f + .5f * Mathf.Cos((responseUntil - Time.time) * Mathf.PI), 5f) : 0f;
+            float emission = fade * (SignalStrength + .8f * response);
             foreach (var r in glowRenderers)
             {
                 if (r == null) continue;
                 r.GetPropertyBlock(block);
-                block.SetFloat(ActivationId, fade);
+                block.SetFloat(ActivationId, emission);
                 r.SetPropertyBlock(block);
             }
             if (glowLight != null)
-                glowLight.intensity = baseLight * fade * (0.8f + 0.2f * Mathf.Sin(Time.time * 2.2f));
+                glowLight.intensity = baseLight * emission * (0.8f + 0.2f * Mathf.Sin(Time.time * 2.2f));
             if (Collected && fade <= 0f)
                 gameObject.SetActive(false);
         }

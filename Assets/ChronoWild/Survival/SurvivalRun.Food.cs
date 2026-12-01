@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChronoWild.Health;
 using ChronoWild.World;
 using UnityEngine;
 
@@ -50,7 +51,7 @@ namespace ChronoWild.Survival
 
         void UpdateNeeds(float dt, bool running)
         {
-            Hunger = Mathf.Max(0, Hunger - dt / (running ? 720f : 1080f));
+            Hunger = Mathf.Max(0, Hunger - dt / (running ? 480f : 800f));
             Hydration = Mathf.Max(0, Hydration - dt / (running ? 375f : 675f));
 
             // Energy: slow drain, faster when running or hauling logs. It caps how much stamina comes back.
@@ -73,7 +74,7 @@ namespace ChronoWild.Survival
                 damageIn = 0;
             else if ((damageIn += dt) >= 6f)
             {
-                health.TakeDamage(4);
+                health.TakeDamage(4, Hunger <= 0 ? "Moriste de hambre" : "Moriste de sed", DamageKind.Hunger);
                 damageIn = 0;
             }
 
@@ -129,6 +130,7 @@ namespace ChronoWild.Survival
             Hydration = Mathf.Clamp01(Hydration);
             Energy = Mathf.Clamp01(Energy);
             TakeOldest(supply);
+            SurvivalSounds.Play(drink ? Cue.Drink : Cue.Rustle, .38f);
             if (Random.value < sickChance)
                 Sicken();
             else
@@ -137,7 +139,7 @@ namespace ChronoWild.Survival
 
         void Sicken()
         {
-            health.TakeDamage(10);
+            health.TakeDamage(10, "Una intoxicación acabó contigo", DamageKind.Poison);
             Energy = Mathf.Max(0, Energy - .2f);
             Hydration = Mathf.Max(0, Hydration - .1f);
             Notify("Te sentó mal: pierdes salud, energía y agua.");
@@ -173,15 +175,17 @@ namespace ChronoWild.Survival
         /// <summary>Sleeping passes the night (or naps two hours by day), restores energy and saves the game.</summary>
         void Sleep(bool cabin)
         {
-            if (Hunger <= RestHunger || Hydration <= RestThirst)
+            if (sleeping)
+                return;
+            // Sleeping burns food and water: only refuse when it would be dangerous.
+            if (Hunger <= .08f || Hydration <= .08f)
             {
-                Notify("Come y bebe antes de dormir.");
+                Notify("Tienes demasiada hambre o sed para dormir: come y bebe primero.");
                 return;
             }
-            bool night = IsNight;
-            if (!night && Energy > .8f)
+            if (PredatorNearby())
             {
-                Notify("No tienes sueño. Vuelve de noche o cuando estés cansado.");
+                Notify("¡No puedes dormir con un depredador cerca! Enciende un fogón: los ahuyenta.");
                 return;
             }
             if (hasRested && Time.time - lastRest < 40f)
@@ -192,24 +196,12 @@ namespace ChronoWild.Survival
 
             hasRested = true;
             lastRest = Time.time;
-            float hours = 2f;
+            bool night = IsNight;
+            float hours = 2f; // by day: a nap
             var clock = DayNightCycle.Instance;
             if (clock != null && night)
                 hours = clock.hour >= 19f ? 24f - clock.hour + 6.5f : 6.5f - clock.hour;
-            float ratio = Mathf.Clamp01(hours / 9f);
-            Hunger = Mathf.Max(.02f, Hunger - RestHunger * ratio * 1.4f);
-            Hydration = Mathf.Max(.02f, Hydration - RestThirst * ratio * 1.4f);
-            Energy = night ? (cabin ? 1f : .85f) : Mathf.Min(1f, Energy + (cabin ? .45f : .35f));
-            Stamina = MaxStamina;
-            health.Heal(night ? (cabin ? 35 : 25) : 10);
-            if (clock != null)
-            {
-                float destination = clock.hour + hours;
-                clock.day += Mathf.FloorToInt(destination / 24f);
-                clock.SetHour(destination);
-            }
-            SaveGame();
-            Notify(night ? "Dormiste hasta el amanecer · partida guardada" : "Descansaste 2 horas · partida guardada");
+            StartCoroutine(SleepSequence(hours, night, cabin));
         }
     }
 }

@@ -10,7 +10,7 @@ namespace ChronoWild.Survival
     // swung with the left mouse button. Axes fell conifers; every tool hurts creatures.
     public sealed partial class SurvivalRun
     {
-        internal enum Tool { None, Axe, StoneAxe, Spear, Club, Torch }
+        internal enum Tool { None, Axe, StoneAxe, Spear, Club, Torch, Bow, Arrows }
 
         internal readonly struct ToolRecipe
         {
@@ -35,9 +35,11 @@ namespace ChronoWild.Survival
         {
             new ToolRecipe(Tool.Axe, "Hacha de campo", "Tala coníferas en 4 golpes. Tecla 1.", "axe", 2, 2, 1),
             new ToolRecipe(Tool.StoneAxe, "Hacha reforzada", "Mejora tu hacha: tala en 2 golpes y pega más fuerte. Tecla 1.", "stoneaxe", 1, 2, 2, Tool.Axe),
-            new ToolRecipe(Tool.Spear, "Lanza", "Mucho alcance: la mejor para cazar dryosaurios. Tecla 2.", "spear", 2, 1, 2),
+            new ToolRecipe(Tool.Spear, "Lanza", "Mucho alcance. Clic: estocada · clic derecho: lanzarla (luego recógela con E). Tecla 2.", "spear", 2, 1, 2),
             new ToolRecipe(Tool.Club, "Garrote", "Golpe pesado que hace retroceder a los raptores. Tecla 3.", "club", 2, 2, 1),
             new ToolRecipe(Tool.Torch, "Antorcha", "Alumbra 4 minutos y los raptores no se acercan. Tecla 4.", "torch", 1, 0, 2),
+            new ToolRecipe(Tool.Bow, "Arco", "Caza a distancia: mantén clic para tensar y suelta. Cuanto más tenses, más lejos y más daño. Tecla 5.", "bow", 3, 0, 3),
+            new ToolRecipe(Tool.Arrows, "Flechas (x5)", "Cinco flechas con punta de piedra para el arco. Las que fallan se pueden recoger, si no se rompen.", "arrows", 1, 1, 1, Tool.Bow),
         };
 
         const float SwingDuration = .66f;
@@ -55,7 +57,8 @@ namespace ChronoWild.Survival
         Light torchLight;
         float torchFuel;
         float swingAt = float.NegativeInfinity, equipBlend;
-        bool strikePending;
+        bool strikePending, solidContact;
+        float bufferedUntil = float.NegativeInfinity;
 
         internal bool HasAxe => owned.Contains(Tool.Axe) || owned.Contains(Tool.StoneAxe);
         internal Tool Equipped => equipped;
@@ -69,7 +72,7 @@ namespace ChronoWild.Survival
         internal static string ToolName(Tool t) => t switch
         {
             Tool.Axe => "Hacha", Tool.StoneAxe => "Hacha reforzada", Tool.Spear => "Lanza",
-            Tool.Club => "Garrote", Tool.Torch => "Antorcha", _ => ""
+            Tool.Club => "Garrote", Tool.Torch => "Antorcha", Tool.Bow => "Arco", Tool.Arrows => "Flechas", _ => ""
         };
 
         internal bool CanCraft(ToolRecipe r) =>
@@ -83,12 +86,20 @@ namespace ChronoWild.Survival
             inventory[(int)Supply.Wood] -= r.Wood;
             inventory[(int)Supply.Stone] -= r.Stone;
             inventory[(int)Supply.Fiber] -= r.Fiber;
+            if (r.Tool == Tool.Arrows)
+            {
+                arrows += ArrowsPerCraft;
+                SurvivalSounds.Play(Cue.Finish, .22f, pitch: 1.3f);
+                Notify($"+{ArrowsPerCraft} flechas ({arrows}) · equipa el arco con la tecla 5");
+                return;
+            }
             if (r.Tool == Tool.StoneAxe)
                 owned.Remove(Tool.Axe);
             owned.Add(r.Tool);
             if (r.Tool == Tool.Torch)
                 torchFuel = TorchDuration;
             Equip(r.Tool);
+            SurvivalSounds.Play(Cue.Finish, .28f);
             Notify($"{r.Name} lista · {ToolKeys()}");
         }
 
@@ -96,6 +107,8 @@ namespace ChronoWild.Survival
         {
             if (tool == Tool.Axe && owned.Contains(Tool.StoneAxe))
                 tool = Tool.StoneAxe;
+            bufferedUntil = float.NegativeInfinity;
+            strikePending = false;
             equipped = tool;
             if (tool != Tool.None)
                 lastEquipped = tool;
@@ -108,6 +121,7 @@ namespace ChronoWild.Survival
             if (owned.Contains(Tool.Spear)) keys.Add("2 Lanza");
             if (owned.Contains(Tool.Club)) keys.Add("3 Garrote");
             if (owned.Contains(Tool.Torch)) keys.Add($"4 Antorcha {Mathf.CeilToInt(torchFuel)}s");
+            if (owned.Contains(Tool.Bow)) keys.Add($"5 Arco ({arrows} flechas)");
             if (keys.Count > 0) keys.Add("F guardar");
             return string.Join("   ", keys);
         }
@@ -121,6 +135,7 @@ namespace ChronoWild.Survival
                 if (keyboard.digit2Key.wasPressedThisFrame) TrySelect(Tool.Spear);
                 if (keyboard.digit3Key.wasPressedThisFrame) TrySelect(Tool.Club);
                 if (keyboard.digit4Key.wasPressedThisFrame) TrySelect(Tool.Torch);
+                if (keyboard.digit5Key.wasPressedThisFrame) TrySelect(Tool.Bow);
                 if (keyboard.fKey.wasPressedThisFrame)
                     Equip(equipped != Tool.None ? Tool.None : Owns(lastEquipped) ? lastEquipped : FirstOwned());
             }
@@ -136,21 +151,39 @@ namespace ChronoWild.Survival
             if (show && held == null && eye != null)
                 CreateHeld(eye, equipped);
             if (held != null)
+            {
                 AnimateHeld(show, active);
+                if (heldKind == Tool.Bow) UpdateBowPose();
+            }
             TorchLit = ready && equipped == Tool.Torch;
             if (torchLight != null)
                 torchLight.enabled = TorchLit;
 
             if (!ready)
+            {
                 strikePending = false;
+                bufferedUntil = float.NegativeInfinity;
+            }
             if (!active || blueprint.HasValue || eye == null)
                 return;
+
+            // Ranged: the bow has its own draw-and-release; the spear can be thrown with right click.
+            if (equipped == Tool.Bow)
+            {
+                UpdateBow(eye, origin, ready);
+                return;
+            }
+            if (equipped == Tool.Spear && ready && Mouse.current?.rightButton.wasPressedThisFrame == true && Time.time - swingAt > SwingDuration)
+            {
+                ThrowSpear(eye, origin);
+                return;
+            }
 
             float reach = Reach(equipped == Tool.None ? Tool.Axe : equipped);
             Component target = null;
             bool aimed = Physics.Raycast(origin, eye.forward, out var hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (aimed)
-                target = (Component)hit.collider.GetComponentInParent<FellableTree>() ??
+                target = (Component)FellableTree.For(hit.collider) ??
                          (Component)hit.collider.GetComponentInParent<Dryosaur>() ??
                          hit.collider.GetComponentInParent<DinoAI>();
 
@@ -165,20 +198,25 @@ namespace ChronoWild.Survival
                 Strike(target, hit, eye.forward, origin);
             }
 
-            if (!ready || Mouse.current?.leftButton.wasPressedThisFrame != true || Time.time - swingAt < SwingDuration + .04f)
+            if (ready && Mouse.current?.leftButton.wasPressedThisFrame == true)
+                bufferedUntil = Time.time + .14f;
+            if (!ready || Time.time > bufferedUntil || Time.time - swingAt < SwingDuration + .04f)
                 return;
+            bufferedUntil = float.NegativeInfinity;
             if (Stamina < SwingCost(equipped) + .01f)
             {
                 Notify("Necesitas recuperar resistencia.");
                 return;
             }
+            SurvivalSounds.Play(Cue.Swing, .25f);
+            solidContact = false;
             swingAt = Time.time;
             strikePending = true;
         }
 
         Tool FirstOwned()
         {
-            foreach (var t in new[] { Tool.StoneAxe, Tool.Axe, Tool.Spear, Tool.Club, Tool.Torch })
+            foreach (var t in new[] { Tool.StoneAxe, Tool.Axe, Tool.Spear, Tool.Club, Tool.Torch, Tool.Bow })
                 if (owned.Contains(t))
                     return t;
             return Tool.None;
@@ -201,20 +239,32 @@ namespace ChronoWild.Survival
             switch (target)
             {
                 case FellableTree tree when TreePower(equipped) > 0:
-                    if (tree.Strike(direction, CreateFelledWood, TreePower(equipped)))
+                    if (tree.Strike(direction, (ground, heading, radius) => CreateFelledWood(ground, heading, radius, tree.logYield), TreePower(equipped)))
                     {
+                        solidContact = true;
+                        ChronoWild.Health.CameraShake.Main?.Kick(direction, .28f, .2f);
+                        Game.SurvivalDirector.Instance?.HearWork(tree.Falling ? 8f : 3f);
+                        SurvivalSounds.Play(Cue.Chop, .7f, hit.point, 1f + .025f * tree.Remaining);
                         Notify(tree.Falling ? "¡Cuidado, cae el árbol!" : "Golpe en el tronco");
                         if (!tree.Falling)
-                            ShowCutMark(tree.transform, hit.point, hit.normal);
+                            tree.Wound(hit.point, direction, freshWoodMaterial);
                         StartCoroutine(WoodChips(hit.point, hit.normal));
                     }
                     break;
                 case Dryosaur dino:
+                    SurvivalSounds.Play(Cue.Impact, .7f, hit.point);
+                    solidContact = true;
+                    ChronoWild.Health.CameraShake.Main?.Kick(direction, .4f, .22f);
                     dino.TakeHit(Damage(equipped), origin);
+                    Game.HitReaction.Play(dino.transform, hit.point, direction, dino.IsDead, true);
                     Notify(dino.IsDead ? "Cazaste un dryosaurio · recoge la carne" : "¡Le diste!");
                     break;
                 case DinoAI raptor:
+                    SurvivalSounds.Play(Cue.Impact, .7f, hit.point);
+                    solidContact = true;
+                    ChronoWild.Health.CameraShake.Main?.Kick(direction, .4f, .22f);
                     raptor.TakeHit(Damage(equipped), origin);
+                    Game.HitReaction.Play(raptor.transform, hit.point, direction, raptor.IsDead, false);
                     if (raptor.IsDead)
                         Notify("Abatiste al raptor.");
                     break;
@@ -228,7 +278,11 @@ namespace ChronoWild.Survival
             {
                 Tool.StoneAxe => stoneAxePrefab, Tool.Spear => spearPrefab, Tool.Club => clubPrefab, Tool.Torch => torchPrefab, _ => null
             };
-            if (prefab == null)
+            if (tool == Tool.Bow)
+            {
+                CreateBow(eye);
+            }
+            else if (prefab == null)
             {
                 CreateAxe(eye);
             }
@@ -312,10 +366,97 @@ namespace ChronoWild.Survival
                     Mathf.Sin(movement.DistanceTravelled * 4.4f) * (movement.IsRunning ? .018f : .008f)) * p;
             }
 
+            if (heldKind == Tool.Axe || heldKind == Tool.StoneAxe || heldKind == Tool.Club)
+                ChopPose(t, out position, out rotation);
+            if (heldKind == Tool.Bow)
+            {
+                // Held upright on the left; drawn, it comes to the centre of the view to aim.
+                float aim = drawing ? Mathf.SmoothStep(0, 1, bowDraw / .25f) : 0;
+                position = Vector3.Lerp(new Vector3(-.22f, -.2f, .62f), new Vector3(-.04f, -.07f, .5f), aim);
+                position.y += Mathf.Sin(movement.DistanceTravelled * 4.4f) * (movement.IsRunning ? .016f : .006f) * (1 - aim);
+                rotation = Quaternion.Slerp(Quaternion.Euler(4, 8, 14), Quaternion.Euler(0, 0, 6), aim);
+            }
             float equippedBlend = Mathf.SmoothStep(0, 1, equipBlend);
             held.localPosition = position + Vector3.down * (.35f * (1 - equippedBlend));
             held.localRotation = Quaternion.Slerp(Quaternion.Euler(20, -20, -47), rotation, equippedBlend);
         }
+
+        /// <summary>
+        /// A chop built from poses defined by where the haft points and where the cutting edge faces,
+        /// so the swing follows a natural arc without wrist twists: lift over the right shoulder,
+        /// accelerate down across the body edge-first, bite into wood (short rebound) or carry
+        /// through on a miss, then settle back. Camera space: x right, y up, z forward.
+        /// </summary>
+        void ChopPose(float t, out Vector3 position, out Quaternion rotation)
+        {
+            // The procedural axe has its edge on local -X; the Blender-built tools on +X (mirrored on export).
+            // LookRotation(forward, up) sends local +X to up x forward, so forward = edgeSign*edge x haft
+            // puts the cutting edge exactly on `edge`.
+            float edgeSign = heldKind == Tool.Axe ? -1f : 1f;
+            Quaternion Pose(Vector3 haft, Vector3 edge) =>
+                Quaternion.LookRotation(Vector3.Cross(edge * edgeSign, haft).normalized, haft.normalized);
+
+            // Ready: held at the right, head up, edge facing forward.
+            var idlePos = new Vector3(.30f, -.36f, .56f);
+            var idleRot = Pose(new Vector3(-.12f, .93f, .34f), new Vector3(-.25f, .3f, .92f));
+            // Wind-up: drawn back over the right shoulder, head behind, edge leading.
+            var liftPos = new Vector3(.38f, -.2f, .5f);
+            var liftRot = Pose(new Vector3(.38f, .86f, -.22f), new Vector3(-.62f, .22f, .75f));
+            // Contact: a diagonal swing from the upper right; edge biting straight ahead.
+            var hitPos = new Vector3(.40f, -.4f, .62f);
+            var hitRot = Pose(new Vector3(-.8f, .45f, .38f), new Vector3(.3f, -.2f, .93f));
+            // Miss: the head keeps going left and around.
+            var throughPos = new Vector3(.22f, -.46f, .54f);
+            var throughRot = Pose(new Vector3(-.78f, -.32f, .52f), new Vector3(-.3f, -.75f, -.6f));
+            // Halfway through the strike the haft points up and forward, edge leading down and left.
+            var midRot = Pose(new Vector3(-.2f, .75f, .6f), new Vector3(-.4f, -.6f, .7f));
+
+            // Gentle idle sway and walk bob, faded out during the swing.
+            float idleWeight = t <= 0f || t >= 1f ? 1f : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.75f, 1f, t));
+            Vector3 bob = new Vector3(Mathf.Sin(Time.time * 1.7f) * .006f,
+                Mathf.Sin(Time.time * 2.3f) * .006f + Mathf.Sin(movement.DistanceTravelled * 4.4f) * (movement.IsRunning ? .016f : .007f), 0) * idleWeight;
+
+            const float lift = .30f, strike = Contact; // Contact = .44
+            if (t < lift)
+            {
+                // Anticipation: ease out into the raised pose, slight overshoot back.
+                float p = 1f - Mathf.Pow(1f - t / lift, 3f);
+                position = Vector3.Lerp(idlePos, liftPos, p) + new Vector3(0, .02f, -.02f) * Mathf.Sin(p * Mathf.PI);
+                rotation = Quaternion.Slerp(idleRot, liftRot, p);
+            }
+            else if (t < strike)
+            {
+                // The strike accelerates (ease in) along an arc bowed up and out.
+                float p = Mathf.InverseLerp(lift, strike, t);
+                p = p * p * p;
+                Vector3 mid = (liftPos + hitPos) * .5f + new Vector3(.04f, .06f, .06f);
+                position = Bezier(liftPos, mid, hitPos, p);
+                rotation = p < .5f ? Quaternion.Slerp(liftRot, midRot, p * 2f) : Quaternion.Slerp(midRot, hitRot, p * 2f - 1f);
+            }
+            else if (solidContact)
+            {
+                // Bite: hold for a beat (hit-stop), rebound a little, then recover.
+                float p = Mathf.InverseLerp(strike, 1f, t);
+                float hold = Mathf.InverseLerp(0f, .12f, p);
+                float rebound = Mathf.Sin(Mathf.Clamp01(Mathf.InverseLerp(.12f, .35f, p)) * Mathf.PI) * .035f;
+                float back = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.3f, 1f, p));
+                position = Vector3.Lerp(hitPos + new Vector3(.01f, .015f, -.03f) * rebound / .035f * (hold >= 1 ? 1 : 0), idlePos, back);
+                rotation = Quaternion.Slerp(hitRot * Quaternion.Euler(-6f * rebound / .035f, 0, 0), idleRot, back);
+            }
+            else
+            {
+                // Miss: momentum carries through low across the body, then a slower return.
+                float p = Mathf.InverseLerp(strike, 1f, t);
+                float through = Mathf.Sin(Mathf.Clamp01(p / .4f) * Mathf.PI * .5f);
+                float back = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, 1f, p));
+                position = Vector3.Lerp(Vector3.Lerp(hitPos, throughPos, through), idlePos, back);
+                rotation = Quaternion.Slerp(Quaternion.Slerp(hitRot, throughRot, through), idleRot, back);
+            }
+            position += bob;
+        }
+
+        static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, float t) =>
+            Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
 
         void UpdateTorch(float dt)
         {
@@ -375,16 +516,6 @@ namespace ChronoWild.Survival
             CampMesh(held, "Cabeza de piedra tallada", vertices, uv, indices, stoneMaterial);
         }
 
-        void ShowCutMark(Transform tree, Vector3 point, Vector3 normal)
-        {
-            var mark = Shape(tree, PrimitiveType.Cube, Vector3.zero, Vector3.one, Quaternion.identity, freshWoodMaterial);
-            mark.name = "Marca de tala";
-            mark.transform.SetPositionAndRotation(point + normal * .006f, Quaternion.LookRotation(normal));
-            Vector3 scale = tree.lossyScale;
-            mark.transform.localScale = new Vector3(.18f / scale.x, .035f / scale.y, .015f / scale.z);
-            mark.GetComponent<Collider>().enabled = false;
-        }
-
         IEnumerator WoodChips(Vector3 point, Vector3 normal)
         {
             var cluster = new GameObject("Astillas");
@@ -402,14 +533,14 @@ namespace ChronoWild.Survival
             Destroy(cluster);
         }
 
-        /// <summary>A felled tree leaves a stump and three logs to carry (two at a time).</summary>
-        void CreateFelledWood(Vector3 ground, Vector3 heading, float radius)
+        /// <summary>A felled tree leaves a stump and its logs to carry (two at a time).</summary>
+        void CreateFelledWood(Vector3 ground, Vector3 heading, float radius, int logs = 3)
         {
             felledTrees.Add(ground);
             CreateStump(ground, radius);
             Vector3 side = Vector3.Cross(Vector3.up, heading);
             float yaw = Quaternion.LookRotation(heading).eulerAngles.y - 90f;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < logs; i++)
                 SpawnWorldLog(ground + heading * (2.4f + i * 3.1f) + side * ((i % 2 == 0 ? -1 : 1) * .45f), yaw + Random.Range(-8f, 8f));
         }
 

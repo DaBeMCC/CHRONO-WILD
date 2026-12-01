@@ -18,6 +18,11 @@ namespace ChronoWild.Story
         public int impactDays = 15;
         [TextArea] public string finalEntry = "Tenemos todas las piezas. Con el núcleo en su sitio podemos reparar la máquina. Quizá volvamos a casa antes de que caiga el cielo.";
         public bool hudVisible = true;
+        [Tooltip("Light beams over the nearest part. Off in survival mode, where the scanner gives hints instead.")]
+        public bool guideBeams = true;
+        /// <summary>Current objective, shown under the mission status (set by the end-game rules).</summary>
+        public string Objective { get; set; }
+        public event System.Action<MachinePart> PartRecovered;
 
         [Header("Voice")]
         [Tooltip("Day-one log read at the end of the intro.")]
@@ -40,13 +45,11 @@ namespace ChronoWild.Story
 
         string message;
         float messageUntil;
-        // OnGUI runs twice per frame (layout + repaint): cache the strings and rebuild them
-        // only when their values change, instead of allocating new ones every call.
-        string statusText, promptText;
-        int statusRecovered = -1, statusDays = -1;
-        MachinePart promptPart;
-        MachinePart nearby;
-        GUIStyle hudStyle, messageStyle, promptStyle;
+        MachinePart nearby, extracting;
+        float extractionLeft;
+        public string PartPrompt => extracting ? $"Soltando el anclaje… {Mathf.CeilToInt(extractionLeft)} s" :
+            nearby ? (Recovered == 0 ? "[E] Recuperar " : "[E] Soltar el anclaje de ") + nearby.displayName : "";
+        GUIStyle  messageStyle, promptStyle;
 
         void OnEnable() => Instance = this;
         void OnDisable() { if (Instance == this) Instance = null; }
@@ -84,6 +87,12 @@ namespace ChronoWild.Story
             // Only the nearest unrecovered part keeps its beam, so the island always says where to go next.
             if (player == null)
                 return;
+            if (!guideBeams)
+            {
+                foreach (var part in parts)
+                    if (part != null) part.SetGuided(false);
+                return;
+            }
             MachinePart next = null;
             float best = float.MaxValue;
             foreach (var part in parts)
@@ -108,11 +117,21 @@ namespace ChronoWild.Story
                     nearby = part;
             }
             var keyboard = Keyboard.current;
-            if (nearby != null && !IntroCinematic.Playing && Time.timeScale > 0 &&
-                Cursor.lockState == CursorLockMode.Locked && keyboard?.eKey.wasPressedThisFrame == true)
+            bool interactive = nearby && !IntroCinematic.Playing && Time.timeScale > 0 && Cursor.lockState == CursorLockMode.Locked;
+            if (extracting && extracting != nearby && !IntroCinematic.Playing)
+                ShowMessage("Has soltado el anclaje. Vuelve a la pieza para reintentarlo.", 2.5f);
+            if (!interactive || extracting != nearby) extracting = null;
+            if (interactive && !extracting && keyboard?.eKey.wasPressedThisFrame == true)
             {
+                extracting = nearby;
+                extractionLeft = Recovered == 0 ? 0f : Mathf.Min(6f, 1f + Recovered);
+            }
+            if (extracting && (extractionLeft -= Time.deltaTime) <= 0f)
+            {
+                extracting = null;
                 nearby.Collect();
                 Recovered++;
+                PartRecovered?.Invoke(nearby);
                 ShowMessage(nearby.journalEntry, 9f, nearby.voiceLine);
                 if (Recovered == parts.Length)
                     Invoke(nameof(ShowFinal), Mathf.Max(9.5f, nearby.voiceLine != null ? nearby.voiceLine.length + 2f : 0f));
@@ -153,36 +172,26 @@ namespace ChronoWild.Story
 
         void OnGUI()
         {
-            if (!hudVisible || InterfaceOpen || IntroCinematic.Playing)
+            // IMGUI draws over every canvas: hide while a menu, the backpack or the death screen is up (cursor free).
+            if (!hudVisible || InterfaceOpen || IntroCinematic.Playing || Cursor.lockState != CursorLockMode.Locked)
                 return;
-            if (hudStyle == null)
+            if (messageStyle == null)
             {
-                hudStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 20, fontStyle = FontStyle.Bold };
-                messageStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 19, wordWrap = true };
-                promptStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 20, fontStyle = FontStyle.Bold };
+                // The game's condensed title font for the status lines; scaled with the screen height.
+                var title = Resources.Load<Font>("SurvivalGuide/NotoSans-CondensedBlack");
+                int scale = Mathf.RoundToInt(Mathf.Clamp(Screen.height / 1080f, .7f, 2f) * 100);
+                messageStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 21 * scale / 100, wordWrap = true };
+                promptStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 20 * scale / 100, font = title };
             }
-            int days = DaysLeft;
-            if (days != statusDays || Recovered != statusRecovered)
-            {
-                statusDays = days;
-                statusRecovered = Recovered;
-                statusText = $"Piezas de la máquina {Recovered}/{parts.Length}      Impacto en {days} día{(days == 1 ? "" : "s")}";
-            }
-            Shadowed(new Rect(0, 14, Screen.width, 30), statusText, hudStyle, days <= 3 ? new Color(1f, 0.45f, 0.35f) : new Color(1f, 0.92f, 0.78f));
             if (nearby != null)
             {
-                if (nearby != promptPart)
-                {
-                    promptPart = nearby;
-                    promptText = "[E]  Recuperar: " + nearby.displayName;
-                }
-                Shadowed(new Rect(0, Screen.height * 0.58f, Screen.width, 30), promptText, promptStyle, Color.white);
+                Shadowed(new Rect(0, Screen.height * 0.58f, Screen.width, 30), PartPrompt, promptStyle, Color.white);
             }
             if (!string.IsNullOrEmpty(message) && Time.time < messageUntil)
             {
                 float alpha = Mathf.Clamp01((messageUntil - Time.time) / 1.2f);
-                float width = Mathf.Min(900f, Screen.width - 80f);
-                Shadowed(new Rect((Screen.width - width) * 0.5f, Screen.height - 190, width, 150), message, messageStyle, new Color(1f, 0.95f, 0.85f, alpha));
+                float messageWidth = Mathf.Min(1000f, Screen.width - 80f);
+                Shadowed(new Rect((Screen.width - messageWidth) * 0.5f, Screen.height * 0.8f - 150, messageWidth, 150), message, messageStyle, new Color(1f, 0.95f, 0.85f, alpha));
             }
         }
 

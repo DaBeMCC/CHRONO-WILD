@@ -17,6 +17,7 @@ namespace ChronoWild.Survival
 
         readonly List<Dryosaur> living = new List<Dryosaur>();
         Transform player;
+        GameObject turtle, croc, salamander;
 
         void Start()
         {
@@ -24,6 +25,12 @@ namespace ChronoWild.Survival
             player = controller ? controller.transform : null;
             if (model == null || spawnPoints.Length == 0)
                 return;
+            turtle = Resources.Load<GameObject>("Fauna/Glyptops");
+            croc = Resources.Load<GameObject>("Fauna/Hoplosuchus");
+            salamander = Resources.Load<GameObject>("Fauna/Salamandra");
+            if (salamander) population += 3;
+            if (turtle) population += 4;
+            if (croc) population += 2;
             for (int i = 0; i < population; i++)
                 Spawn(spawnPoints[i % spawnPoints.Length], false);
         }
@@ -48,9 +55,42 @@ namespace ChronoWild.Survival
                 point = far.Value;
             }
             var offset = Random.insideUnitCircle * 4f;
-            var go = Instantiate(model, point + new Vector3(offset.x, 0, offset.y), Quaternion.Euler(0, Random.Range(0, 360f), 0), transform);
-            go.name = "Dryosaurus";
+            bool shell = turtle && living.FindAll(animal => animal && animal.gameObject.name == "Glyptops").Count < 4;
+            bool crocodilian = !shell && croc && living.FindAll(animal => animal && animal.gameObject.name == "Hoplosuchus").Count < 2;
+            bool amphibian = !shell && !crocodilian && salamander && living.FindAll(a => a && a.name == "Salamandra").Count < 3;
+            bool swamp = shell || crocodilian || amphibian;
+            if (swamp)
+            {
+                // Shore of the ellipse used by IslandBiomeBuilder.
+                float angle = Random.value * Mathf.PI * 2f;
+                point = new Vector3(462f + 38f * Mathf.Cos(angle), 0, 215f + 51f * Mathf.Sin(angle));
+                if (awayFromPlayer && player && Vector3.Distance(point, player.position) < minSpawnDistance)
+                {
+                    StartCoroutine(Replace(30f));
+                    return;
+                }
+            }
+            point += new Vector3(offset.x, 0, offset.y);
+            var terrain = Terrain.activeTerrain;
+            if (terrain) point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            if (swamp) point.y = Mathf.Max(point.y, Dryosaur.SwampSurfaceHeight);
+            var go = Instantiate(amphibian ? salamander : crocodilian ? croc : shell ? turtle : model, point, Quaternion.Euler(0, Random.Range(0, 360f), 0), transform);
+            go.name = amphibian ? "Salamandra" : crocodilian ? "Hoplosuchus" : shell ? "Glyptops" : "Dryosaurus";
             var dino = go.AddComponent<Dryosaur>();
+            if (swamp)
+            {
+                dino.health = 1;
+                dino.meatPortions = 1;
+                dino.fleeRadius = 8f;
+                dino.homeRadius = 5f;
+                dino.swampResident = true;
+                dino.walkSpeed = shell ? .26f : .65f;
+                dino.fleeSpeed = shell ? .65f : 2f;
+                var hit = go.GetComponent<CapsuleCollider>();
+                hit.center = new Vector3(0, .14f, 0);
+                hit.radius = shell ? .2f : .12f;
+                hit.height = .92f;
+            }
             dino.player = player;
             dino.Died += OnDied;
             living.Add(dino);

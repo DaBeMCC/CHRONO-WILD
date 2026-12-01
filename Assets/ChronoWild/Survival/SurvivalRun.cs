@@ -80,7 +80,7 @@ namespace ChronoWild.Survival
         float damageIn, lastRest;
         bool hasRested, exhausted;
 
-        internal float Hunger { get; private set; } = 1;
+        internal float Hunger { get; private set; } = .75f;
         internal float Hydration { get; private set; } = 1;
         internal float Stamina { get; private set; } = 1;
         internal float Energy { get; private set; } = .9f;
@@ -89,11 +89,111 @@ namespace ChronoWild.Survival
         internal float NoticeUntil { get; private set; }
         internal bool HasBlueprint => blueprint.HasValue;
         internal int Count(Supply supply) => inventory[(int)supply];
+        /// <summary>Distance to the nearest finished structure (float.MaxValue if none) and its position.</summary>
+        internal float NearestStructure(Vector3 from, out Vector3 position)
+        {
+            float best = float.MaxValue;
+            position = from;
+            foreach (var piece in camp)
+            {
+                if (!piece.Complete || piece.Root == null)
+                    continue;
+                float d = Vector3.Distance(from, piece.Root.position);
+                if (d < best)
+                {
+                    best = d;
+                    position = piece.Root.position;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Nearest placed but unfinished building site (float.MaxValue if none).</summary>
+        internal float NearestSite(Vector3 from, out Vector3 position)
+        {
+            float best = float.MaxValue;
+            position = from;
+            foreach (var piece in camp)
+            {
+                if (piece.Complete || piece.Root == null)
+                    continue;
+                float d = Vector3.Distance(from, piece.Root.position);
+                if (d < best)
+                {
+                    best = d;
+                    position = piece.Bounds.center;
+                }
+            }
+            return best;
+        }
+
+        internal bool HasCampfire => camp.Exists(piece => piece.Complete && piece.Kind == Structure.Fire);
+
+        internal int StructureCount
+        {
+            get
+            {
+                int built = 0;
+                foreach (var piece in camp)
+                    if (piece.Complete) built++;
+                return built;
+            }
+        }
+        /// <summary>The survival game running in this scene.</summary>
+        internal static SurvivalRun Active { get; private set; }
+
+        /// <summary>
+        /// Nearest lit campfire within <paramref name="range"/> of a point. Wild animals keep out of
+        /// the firelight (except the T-Rex).
+        /// </summary>
+        internal static bool NearFire(Vector3 position, float range, out Vector3 fire)
+        {
+            fire = position;
+            var run = Active;
+            if (run == null)
+                return false;
+            float best = range * range;
+            bool found = false;
+            foreach (var piece in run.camp)
+            {
+                if (!piece.Complete || piece.Kind != Structure.Fire || piece.Root == null)
+                    continue;
+                Vector3 d = piece.Root.position - position;
+                d.y = 0;
+                if (d.sqrMagnitude < best)
+                {
+                    best = d.sqrMagnitude;
+                    fire = piece.Root.position;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>Trees felled this game (the guide's chopping step).</summary>
+        internal int FelledCount => felledTrees.Count;
+
+        /// <summary>True once a finished shelter or cabin exists (somewhere to sleep and save).</summary>
+        internal bool HasBed
+        {
+            get
+            {
+                foreach (var piece in camp)
+                    if (piece.Complete && (piece.Kind == Structure.Shelter || piece.Kind == Structure.Cabin))
+                        return true;
+                return false;
+            }
+        }
+
         /// <summary>Raised when the book (B) should open the backpack on the blueprint page.</summary>
         internal event Action<int> OpenPage;
 
         void Awake()
         {
+            Active = this;
+            new GameObject("Sonidos de supervivencia").AddComponent<SurvivalSounds>();
+            new GameObject("Fichas de dinosaurios").AddComponent<Game.DinoFieldGuide>();
+            gameObject.AddComponent<IslandScore>();
             states = GetComponent<GameStateController>();
             health = GetComponent<PlayerHealth>();
             movement = GetComponent<DebugFirstPersonController>();
@@ -102,8 +202,34 @@ namespace ChronoWild.Survival
             Carcass.MeatDropped += SpawnMeat;
         }
 
+        readonly SupplyCache[] expeditionCaches = new SupplyCache[3];
+        int[] expeditionStock = { 3, 4, 6 };
+
+        void PlaceExpeditionCache(int index, Vector3 centre, string label, string modelName)
+        {
+            var terrain = Terrain.activeTerrain;
+            if (!terrain) return;
+            for (int i = 0; i < 120; i++)
+            {
+                float radius = 2.5f * Mathf.Sqrt(i);
+                float angle = i * 2.4f;
+                Vector3 point = centre + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
+                point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+                Vector3 local = point - terrain.transform.position;
+                float slope = terrain.terrainData.GetSteepness(local.x / terrain.terrainData.size.x, local.z / terrain.terrainData.size.z);
+                if (point.y < 2.1f || slope > 27f || Physics.CheckSphere(point + Vector3.up * .85f, .62f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                var cache = SpawnCache(point, label, Resources.Load<GameObject>("Expedicion/" + modelName));
+                cache.expeditionIndex = index;
+                expeditionCaches[index] = cache;
+                break;
+            }
+        }
+
         void Start()
         {
+            PlaceExpeditionCache(0, new Vector3(426, 0, 202), "Provisiones de la ribera", "Raciones");
+            PlaceExpeditionCache(1, new Vector3(195, 0, 440), "Cantimploras del páramo", "Cantimploras");
+            PlaceExpeditionCache(2, new Vector3(357, 0, 390), "Equipo de rastreo del volcán", "Arco");
             if (LoadRequested)
             {
                 LoadRequested = false;
@@ -111,9 +237,39 @@ namespace ChronoWild.Survival
             }
         }
 
+        internal bool AtCampfire { get; private set; }
+        CampPiece checkpointFire;
+        float nextFireCheck;
+
+        void CheckFireCheckpoint()
+        {
+            if (Time.time < nextFireCheck) return;
+            nextFireCheck = Time.time + .5f;
+            AtCampfire = true;
+            if (checkpointFire != null && checkpointFire.Root &&
+                Vector3.Distance(transform.position, checkpointFire.Root.position) < 6f) return;
+            AtCampfire = false;
+            checkpointFire = null;
+            foreach (var piece in camp)
+            {
+                if (piece.Kind != Structure.Fire || !piece.Complete || !piece.Root ||
+                    Vector3.Distance(transform.position, piece.Root.position) > 3.5f) continue;
+                AtCampfire = true;
+                if (SaveGame())
+                {
+                    checkpointFire = piece;
+                    Notify("Partida guardada junto al fogón.");
+                }
+                else nextFireCheck = Time.time + 15f;
+                break;
+            }
+        }
+
         void Update()
         {
             Hint = null;
+            if (sleeping)
+                return;
             if (IntroCinematic.Playing || health.IsDead || states.State != GameState.Playing)
             {
                 HidePlacement();
@@ -126,6 +282,7 @@ namespace ChronoWild.Survival
                 return;
             }
 
+            CheckFireCheckpoint();
             float dt = Time.deltaTime;
             UpdateNeeds(dt, movement.IsRunning);
             if (health.IsDead)
@@ -156,9 +313,28 @@ namespace ChronoWild.Survival
 
             // The story owns E when a machine component is in pickup range.
             if (MissionDirector.Instance != null && MissionDirector.Instance.PartInReach)
+            {
+                Hint = MissionDirector.Instance.PartPrompt;
                 return;
+            }
+
+            // At the end, E at the wrecked machine starts the repair.
+            var ending = Game.EndGameDirector.Instance;
+            if (ending != null && ending.InReach(origin))
+            {
+                Hint = ending.Prompt;
+                if (keyboard?.eKey.wasPressedThisFrame == true)
+                    ending.BeginRepair();
+                return;
+            }
 
             FindTarget(origin, eye.forward);
+            if (nearbyCamp != null && nearbyCamp.Complete && nearbyCamp.Kind == Structure.Fire &&
+                keyboard?.zKey.wasPressedThisFrame == true)
+            {
+                Sleep(false);
+                return;
+            }
             if (keyboard?.eKey.wasPressedThisFrame == true)
             {
                 if (nearbyCamp != null)
@@ -176,6 +352,7 @@ namespace ChronoWild.Survival
 
         void OnDestroy()
         {
+            if (Active == this) Active = null;
             Carcass.MeatDropped -= SpawnMeat;
             TorchLit = false;
             CleanUpStructures();
@@ -196,7 +373,12 @@ namespace ChronoWild.Survival
 
             void ConsiderPickup(ResourcePickup pickup)
             {
-                if (pickup == null || !pickup.isActiveAndEnabled || !TryGetSupply(pickup.itemId, out var supply))
+                if (pickup == null || !pickup.isActiveAndEnabled)
+                    return;
+                bool cache = pickup.TryGetComponent<SupplyCache>(out var crate);
+                bool weapon = IsWeaponPickup(pickup.itemId);
+                Supply supply = default;
+                if (!cache && !weapon && !TryGetSupply(pickup.itemId, out supply))
                     return;
 
                 Vector3 delta = pickup.transform.position + Vector3.up * .25f - origin;
@@ -209,6 +391,16 @@ namespace ChronoWild.Survival
 
                 nearest = distance;
                 nearbyPickup = pickup;
+                if (cache)
+                {
+                    Hint = $"[E] Abrir {crate.label.ToLowerInvariant()}";
+                    return;
+                }
+                if (weapon)
+                {
+                    Hint = $"[E] Recoger {pickup.displayName.ToLowerInvariant()}";
+                    return;
+                }
                 Hint = Count(supply) >= StackLimit
                     ? $"{SupplyName(supply)} · mochila llena"
                     : $"[E] Recoger {pickup.displayName.ToLowerInvariant()}";
@@ -288,17 +480,102 @@ namespace ChronoWild.Survival
         // ------------------------------------------------------------------ gathering
         void Gather(ResourcePickup pickup)
         {
+            if (pickup.isActiveAndEnabled && pickup.TryGetComponent<SupplyCache>(out var crate))
+            {
+                OpenCache(pickup, crate);
+                return;
+            }
+            if (GatherWeapon(pickup))
+                return;
             if (!pickup.isActiveAndEnabled || !TryGetSupply(pickup.itemId, out var supply))
                 return;
             int gathered = Add(supply, pickup.amount);
             if (gathered == 0)
+            {
+                Notify("No te cabe más " + SupplyName(supply).ToLowerInvariant() + ".");
                 return;
+            }
+            SurvivalSounds.Play(Cue.Rustle, .33f);
             pickup.gameObject.SetActive(false);
             if (dropPickups.Remove(pickup))
                 Destroy(pickup.gameObject);
             else if (pickup.respawnSeconds > 0)
                 StartCoroutine(Respawn(pickup));
             Notify($"+{gathered} {SupplyName(supply).ToLowerInvariant()}");
+        }
+
+        void OpenCache(ResourcePickup pickup, SupplyCache crate)
+        {
+            var found = new List<string>();
+            void Take(Supply supply, ref int amount)
+            {
+                int got = Add(supply, amount);
+                amount -= got;
+                if (got > 0) found.Add($"+{got} {SupplyName(supply).ToLowerInvariant()}");
+            }
+            int index = crate.expeditionIndex;
+            if (index >= 0)
+            {
+                if (index == 2 && expeditionStock[index] > 0)
+                {
+                    FieldNotes.Mark("Arco");
+                    if (owned.Add(Tool.Bow)) found.Add("Arco recuperado · tecla 5");
+                    arrows += expeditionStock[index];
+                    found.Add($"+{expeditionStock[index]} flechas");
+                    expeditionStock[index] = 0;
+                }
+                else Take(index == 0 ? Supply.Food : Supply.Water, ref expeditionStock[index]);
+            }
+            Take(Supply.Wood, ref crate.wood);
+            Take(Supply.Stone, ref crate.stone);
+            Take(Supply.Fiber, ref crate.fiber);
+            Take(Supply.Food, ref crate.food);
+            Take(Supply.Water, ref crate.water);
+            Take(Supply.CookedMeat, ref crate.cookedMeat);
+            bool remains = crate.wood + crate.stone + crate.fiber + crate.food + crate.water + crate.cookedMeat > 0 || (index >= 0 && expeditionStock[index] > 0);
+            if (!remains)
+            {
+                pickup.gameObject.SetActive(false);
+                dropPickups.Remove(pickup);
+                Destroy(pickup.gameObject);
+            }
+            if (found.Count > 0) SurvivalSounds.Play(Cue.Rustle, .4f);
+            string notice = found.Count > 0 ? string.Join("  ", found) : "";
+            if (remains) notice += "  Quedan suministros. Haz espacio en la mochila.";
+            Notify(notice.Length == 0 ? "El alijo estaba vacío." : notice.Trim());
+        }
+
+        /// <summary>Places a supply crate in the world (survival director rewards).</summary>
+        internal SupplyCache SpawnCache(Vector3 position, string label, GameObject model = null)
+        {
+            var terrain = Terrain.activeTerrain;
+            if (terrain != null)
+                position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
+            var source = model ? model : bucketPrefab;
+            GameObject go = source != null ? Instantiate(source, position, Quaternion.Euler(0, UnityEngine.Random.Range(0, 360f), 0)) : GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.transform.position = position;
+            go.transform.localScale = Vector3.one * (model ? 1f : 1.4f);
+            go.name = label;
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
+            // A red signal light so it can be found from a distance at dusk and night.
+            var flare = new GameObject("Bengala").AddComponent<Light>();
+            flare.transform.SetParent(go.transform, false);
+            Vector3 ember = model ? new Vector3(.62f, .08f, .37f) : Vector3.up * .55f;
+            flare.transform.localPosition = ember + Vector3.up * .32f;
+            flare.type = LightType.Point;
+            flare.color = new Color(1f, .25f, .15f);
+            flare.range = 9f;
+            flare.intensity = 3f;
+            flare.shadows = LightShadows.None;
+            AddFlame(go.transform, ember, model ? .28f : .5f);
+            var pickup = go.AddComponent<ResourcePickup>();
+            pickup.itemId = "cache";
+            pickup.displayName = label;
+            pickup.interactDistance = 3f;
+            var crate = go.AddComponent<SupplyCache>();
+            crate.label = label;
+            dropPickups.Add(pickup);
+            return crate;
         }
 
         static System.Collections.IEnumerator Respawn(ResourcePickup pickup)
@@ -321,6 +598,7 @@ namespace ChronoWild.Survival
             int slot = (int)supply;
             int added = Mathf.Clamp(amount, 0, StackLimit - inventory[slot]);
             inventory[slot] += added;
+            if (added > 0) FieldNotes.Mark(SupplyName(supply));
             for (int i = 0; i < added; i++)
             {
                 if (supply == Supply.RawMeat) rawMeat.Add(Time.time + RawMeatLife);
@@ -329,7 +607,11 @@ namespace ChronoWild.Survival
             return added;
         }
 
-        void Notify(string message)
+        /// <summary>Spends stamina (swimming, climbing...). Used by the hazard rules.</summary>
+        internal void Exert(float amount) => Stamina = Mathf.Clamp(Stamina - amount, 0, MaxStamina);
+        internal void Tire(float amount) => Energy = Mathf.Clamp01(Energy - amount);
+
+        internal void Notify(string message)
         {
             Notice = message;
             NoticeUntil = Time.time + 4f;

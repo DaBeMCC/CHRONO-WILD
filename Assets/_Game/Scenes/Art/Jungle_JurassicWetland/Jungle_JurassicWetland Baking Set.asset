@@ -122,7 +122,7 @@ MonoBehaviour:
         elementCount: 11
       - offset: 278528
         elementCount: 1
-    m_Asset: {fileID: 4900000, guid: 0ccc454bff3ab637baa88d70f90a5900, type: 3}
+    m_Asset: {fileID: 0}
   scenarios:
     m_Keys:
     - Default
@@ -143,7 +143,7 @@ MonoBehaviour:
             elementCount: 11
           - offset: 4456448
             elementCount: 1
-        m_Asset: {fileID: 4900000, guid: 581baff1083bb4204a9323090ccde5fe, type: 3}
+        m_Asset: {fileID: 0}
       cellOptionalDataAsset:
         m_AssetGUID: cc65b48b5c4a76452a45a0dfd243529e
         m_StreamableAssetPath: APVStreamingAssets/bb69c43c02245b685a246e5756e91ae9/cc65b48b5c4a76452a45a0dfd243529e.bytes
@@ -159,7 +159,7 @@ MonoBehaviour:
             elementCount: 11
           - offset: 4456448
             elementCount: 1
-        m_Asset: {fileID: 4900000, guid: cc65b48b5c4a76452a45a0dfd243529e, type: 3}
+        m_Asset: {fileID: 0}
       cellProbeOcclusionDataAsset:
         m_AssetGUID: 
         m_StreamableAssetPath: APVStreamingAssets/bb69c43c02245b685a246e5756e91ae9/.bytes
@@ -191,7 +191,7 @@ MonoBehaviour:
         elementCount: 1307
       - offset: 66672
         elementCount: 31
-    m_Asset: {fileID: 4900000, guid: 0042a09cfda150c9882bc480ac28e2f9, type: 3}
+    m_Asset: {fileID: 0}
   cellSupportDataAsset:
     m_AssetGUID: 2d7e2d37bad336c5a8f13143625aa861
     m_StreamableAssetPath: APVStreamingAssets/bb69c43c02245b685a246e5756e91ae9/2d7e2d37bad336c5a8f13143625aa861.bytes
@@ -207,7 +207,7 @@ MonoBehaviour:
         elementCount: 11
       - offset: 8912896
         elementCount: 1
-    m_Asset: {fileID: 4900000, guid: 2d7e2d37bad336c5a8f13143625aa861, type: 3}
+    m_Asset: {fileID: 0}
   chunkSizeInBricks: 128
   maxCellPosition: {x: 3, y: 1, z: 3}
   minCellPosition: {x: 1, y: -1, z: 1}

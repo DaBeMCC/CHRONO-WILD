@@ -24,6 +24,7 @@ namespace ChronoWild.UI
         float damageTime = -10f, deathStart;
         bool showOptions;
         bool survivalBackpack;
+        DamageFeedback feedback;
         DisplaySettingsMenu pauseMenu;
         void OnEnable()
         {
@@ -52,6 +53,22 @@ namespace ChronoWild.UI
                 survivalBackpack = true;
                 gameObject.AddComponent<SurvivalHUD>().Initialize(survival, states);
             }
+            if (health != null)
+            {
+                if (health.GetComponent<ChronoWild.Game.ThreatSense>() == null)
+                    health.gameObject.AddComponent<ChronoWild.Game.ThreatSense>();
+                feedback = gameObject.AddComponent<DamageFeedback>();
+                feedback.Initialize(health, (RectTransform)transform);
+                if (states != null)
+                {
+                    // The new death screen replaces the old image panel.
+                    gameObject.AddComponent<DeathScreen>().Initialize(states, health);
+                    if (death != null)
+                        death.gameObject.SetActive(false);
+                }
+            }
+            if (ChronoWild.World.WeatherSystem.Instance != null)
+                ChronoWild.World.WeatherSystem.Instance.showDebugLabel = false;
             OnHealth(health ? health.Current : 100);
             RefreshSlots();
             OnState(states ? states.State : GameState.Playing);
@@ -63,13 +80,30 @@ namespace ChronoWild.UI
             SetPanel(death, state == GameState.Dead);
             if (pauseVolume) pauseVolume.enabled = state == GameState.Paused;
             if (state == GameState.Paused && tipText != null) tipText.text = tips[Random.Range(0, tips.Length)];
-            if (state == GameState.Dead) deathStart = Time.unscaledTime;
+            if (state == GameState.Dead)
+            {
+                deathStart = Time.unscaledTime;
+                if (deathText != null)
+                {
+                    string cause = health != null ? health.LastCause : "";
+                    deathText.text = (string.IsNullOrEmpty(cause) ? "" : cause + "\n") + "Presiona ENTER para regresar al menú principal";
+                }
+            }
             if (tooltip) tooltip.text = "";
             RefreshCount();
         }
         static void SetPanel(CanvasGroup panel, bool on) { if (!panel) return; panel.alpha = on ? 1 : 0; panel.blocksRaycasts = on; panel.interactable = on; }
         void OnHealth(int hp) { if (healthText) healthText.text = hp.ToString() + " HP"; }
-        void OnDamage() { damageTime = Time.unscaledTime; if (damageAudio && damageAudio.clip) damageAudio.Play(); }
+        void OnDamage()
+        {
+            // Claw marks only for bites; every other kind of damage has its own look (DamageFeedback).
+            if (health == null || health.LastKind == DamageKind.Claw || health.LastKind == DamageKind.Generic && feedback == null)
+                damageTime = Time.unscaledTime;
+            if (health != null && health.LastKind != DamageKind.Claw && feedback != null)
+                return;
+            if (damageAudio && damageAudio.clip) damageAudio.Play();
+            else SurvivalSounds.Play(Cue.Impact, .55f, pitch: .85f);
+        }
         void OnItem(ItemDefinition _) { RefreshSlots(); RefreshCount(); }
         void RefreshCount() { if (countText && inventory) countText.text = inventory.Count + "/15"; }
         void RefreshSlots()
@@ -98,7 +132,7 @@ namespace ChronoWild.UI
             float elapsed = Time.unscaledTime - damageTime;
             if (damage) damage.alpha = elapsed < 0.55f ? Mathf.Sin(Mathf.Clamp01(elapsed / 0.55f) * Mathf.PI) * 0.75f : 0;
             if (heart != null && heart.isActiveAndEnabled && health) { float rate = health.Current <= 30 ? 4.5f : 1.2f; heart.rectTransform.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * rate * 6.28f)); heart.color = health.Current <= 30 ? new Color(1,0.05f,0.05f) : new Color(1,0.35f,0.35f); }
-            if (death && states && states.State == GameState.Dead) { death.alpha = Mathf.Clamp01((Time.unscaledTime - deathStart) / 1.2f); if (deathText) deathText.color = new Color(1,1,1,0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f)); }
+            if (death && death.gameObject.activeSelf && states && states.State == GameState.Dead) { death.alpha = Mathf.Clamp01((Time.unscaledTime - deathStart) / 1.2f); if (deathText) deathText.color = new Color(1,1,1,0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f)); }
         }
     }
 }

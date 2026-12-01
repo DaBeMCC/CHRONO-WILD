@@ -75,6 +75,12 @@ namespace ChronoWild.World
         Color baseForestFog, baseForestHaze;
         Volume probeVolumeOverride;
         ProbeVolumesOptions probeOptions;
+        UnityEngine.Rendering.Universal.Vignette vignette;
+        UnityEngine.Rendering.Universal.ColorAdjustments grade;
+        UnityEngine.Rendering.Universal.FilmGrain grain;
+        UnityEngine.Rendering.Universal.ChromaticAberration fringe;
+        public float InteriorBlend { get; set; }
+        public float ObserverFear { get; set; }
         VolumeProfile runtimeProfile;
         float nextAmbientUpdate;
         bool originalTemperature;
@@ -109,6 +115,17 @@ namespace ChronoWild.World
 
             // The jungle's baked light probes hold daylight; this blends them out in the dark.
             runtimeProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            grade = runtimeProfile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(false);
+            grade.contrast.Override(7f);
+            var tones = runtimeProfile.Add<UnityEngine.Rendering.Universal.SplitToning>(false);
+            tones.shadows.Override(new Color(.475f, .50f, .525f));
+            tones.highlights.Override(new Color(.535f, .505f, .475f));
+            tones.balance.Override(-8f);
+            vignette = runtimeProfile.Add<UnityEngine.Rendering.Universal.Vignette>(false);
+            grain = runtimeProfile.Add<UnityEngine.Rendering.Universal.FilmGrain>(false);
+            grain.response.Override(.8f);
+            fringe = runtimeProfile.Add<UnityEngine.Rendering.Universal.ChromaticAberration>(false);
+            vignette.smoothness.Override(.72f);
             probeOptions = runtimeProfile.Add<ProbeVolumesOptions>(true);
             var go = new GameObject("Probe Light Scale");
             go.transform.SetParent(transform, false);
@@ -190,6 +207,13 @@ namespace ChronoWild.World
 
             float elevation = toSun.y;
             Daylight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.12f, 0.16f, elevation));
+            float fear = ObserverFear;
+            grain.intensity.Override(.09f + Night * .22f + fear * .14f);
+            fringe.intensity.Override(.025f + fear * .13f);
+            vignette.intensity.Override(Mathf.Lerp(.10f, .28f, Night));
+            grade.saturation.Override(Mathf.Lerp(-12f, -26f, Night) - InteriorBlend * 7f);
+            Color moonlight = Color.Lerp(Color.white, new Color(.84f, .96f, 1f), Night);
+            grade.colorFilter.Override(moonlight * Color.Lerp(Color.white, new Color(.9f, .99f, .95f), InteriorBlend));
 
             var weather = WeatherSystem.Instance;
             float overcast = weather != null ? weather.Overcast : 0f;
@@ -214,6 +238,10 @@ namespace ChronoWild.World
                 var sh = new SphericalHarmonicsL2();
                 sh.AddAmbientLight((skyLight + groundLight) * 0.5f);
                 sh.AddDirectionalLight(Vector3.up, (skyLight - groundLight) * 0.6f, 1f);
+                // Warm light from the low horizon reaches the shaded side of moving animals.
+                float horizonFill = (1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(elevation) / .4f))
+                    * Daylight * (1f - overcast);
+                sh.AddDirectionalLight(toSun, key.horizon, horizonFill * .12f);
                 RenderSettings.ambientProbe = sh;
             }
             probeOptions.intensityMultiplier.Override(Mathf.Clamp01(Daylight * Mathf.Lerp(1f, 0.7f, overcast)));
@@ -222,7 +250,9 @@ namespace ChronoWild.World
             float forestScale = Mathf.Lerp(0.05f, 1f, Daylight) * Mathf.Lerp(1f, 0.7f, overcast);
             atmosphere.ambientColor = baseForestFog * forestScale + haze * 0.08f;
             atmosphere.hazeColor = Color.Lerp(baseForestHaze * forestScale, haze, 0.35f);
-            atmosphere.openHazeColor = haze;
+            float lowSun = Daylight * (1f - Mathf.Clamp01(Mathf.Abs(elevation) / .4f));
+            Color distantHaze = Color.Lerp(haze, new Color(haze.r * .87f, haze.g * 1.05f, haze.b * 1.09f), Daylight * (1f - overcast));
+            atmosphere.openHazeColor = Color.Lerp(distantHaze, key.horizon, lowSun * (1f - overcast) * .32f);
 
             sky.skySunDirection = toSun;
             sky.skyMoonDirection = toMoon;

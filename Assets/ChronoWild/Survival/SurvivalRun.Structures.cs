@@ -17,6 +17,7 @@ namespace ChronoWild.Survival
             public Structure Kind => Recipe.Kind;
             public readonly int[] Added = new int[4];          // logs, wood, stone, fiber
             public int Progress => Added[0] + Added[1] + Added[2] + Added[3];
+            public int SolidCount;
             public bool Complete;
             public float Water;
             public int StoredLogs;
@@ -85,6 +86,8 @@ namespace ChronoWild.Survival
                     c.enabled = false;
                 foreach (var b in ghost.GetComponentsInChildren<Light>())
                     b.enabled = false;
+                foreach (var f in ghost.GetComponentsInChildren<Game.FireHazard>())
+                    f.enabled = false;
                 foreach (var p in ghost.GetComponentsInChildren<ParticleSystem>())
                     p.gameObject.SetActive(false);
                 foreach (var r in ghost.GetComponentsInChildren<Renderer>())
@@ -178,7 +181,9 @@ namespace ChronoWild.Survival
             var root = BuildStructure(recipe.Kind);
             root.SetPositionAndRotation(point, Quaternion.Euler(0, yaw, 0));
             var piece = new CampPiece { Root = root, Recipe = recipe };
-            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            var layers = root.GetComponentsInChildren<Renderer>(true);
+            System.Array.Sort(layers, (a, b) => a.bounds.center.y.CompareTo(b.bounds.center.y));
+            foreach (var r in layers)
             {
                 if (r is ParticleSystemRenderer)
                     continue;
@@ -187,6 +192,7 @@ namespace ChronoWild.Survival
             }
             piece.Colliders.AddRange(root.GetComponentsInChildren<Collider>(true));
             piece.Effects.AddRange(root.GetComponentsInChildren<Light>(true));
+            piece.Effects.AddRange(root.GetComponentsInChildren<Game.FireHazard>(true));
             piece.Particles.AddRange(root.GetComponentsInChildren<ParticleSystem>(true));
             piece.Store = root.Find("Troncos guardados");
             piece.WaterSurface = root.Find("Agua")?.gameObject;
@@ -201,7 +207,7 @@ namespace ChronoWild.Survival
             return piece;
         }
 
-        void Refresh(CampPiece piece)
+        void Refresh(CampPiece piece, bool animate = false)
         {
             int total = piece.Recipe.Total;
             bool complete = piece.Progress >= total;
@@ -215,6 +221,8 @@ namespace ChronoWild.Survival
                 {
                     r.sharedMaterials = piece.Materials[i];
                     r.SetPropertyBlock(null);
+                    if (animate && i >= piece.SolidCount && r.transform != piece.Root && r.transform.childCount == 0)
+                        StartCoroutine(SettleMaterial(r.transform));
                 }
                 else
                 {
@@ -224,6 +232,7 @@ namespace ChronoWild.Survival
                     r.SetPropertyBlock(ghostBlock);
                 }
             }
+            piece.SolidCount = solid;
             foreach (var c in piece.Colliders)
                 if (c != null) c.enabled = complete;
             foreach (var e in piece.Effects)
@@ -239,6 +248,23 @@ namespace ChronoWild.Survival
                     StartCoroutine(CollectRain(piece));
             }
             UpdateStoredLogs(piece);
+        }
+
+        static System.Collections.IEnumerator SettleMaterial(Transform part)
+        {
+            Vector3 seat = part.localPosition;
+            Vector3 lift = part.parent.InverseTransformVector(Vector3.up * .24f);
+            Quaternion rest = part.localRotation;
+            for (float elapsed = 0f; elapsed < .32f; elapsed += Time.deltaTime)
+            {
+                if (!part) yield break;
+                float t = elapsed / .32f;
+                float offset = t < .78f ? 1f - Mathf.Pow(t / .78f, 2f) : .085f * Mathf.Sin(Mathf.PI * (t - .78f) / .22f);
+                part.localPosition = seat + lift * offset;
+                part.localRotation = rest * Quaternion.Euler(0, 0, 6f * offset);
+                yield return null;
+            }
+            if (part) part.SetLocalPositionAndRotation(seat, rest);
         }
 
         bool AddToSite(CampPiece piece)
@@ -262,7 +288,9 @@ namespace ChronoWild.Survival
                 }
                 piece.Added[material]++;
                 Energy = Mathf.Max(0, Energy - .004f);
-                Refresh(piece);
+                Refresh(piece, true);
+                Game.SurvivalDirector.Instance?.HearWork(2f);
+                SurvivalSounds.Play(piece.Complete ? Cue.Finish : Cue.Build, .45f, piece.Root.position);
                 Notify(piece.Complete ? $"{piece.Recipe.Name} terminado." : $"Falta: {Missing(piece)}");
                 return true;
             }
@@ -303,10 +331,10 @@ namespace ChronoWild.Survival
             switch (piece.Kind)
             {
                 case Structure.Fire:
-                    if (Count(Supply.RawMeat) > 0) return $"[E] Asar carne ({Count(Supply.RawMeat)})";
-                    if (Count(Supply.DirtyWater) > 0) return $"[E] Hervir agua sucia ({Count(Supply.DirtyWater)})";
-                    if (Count(Supply.Shoots) > 0) return $"[E] Asar un brote ({Count(Supply.Shoots)})";
-                    return "Fogón · trae carne, brotes o agua sucia";
+                    if (Count(Supply.RawMeat) > 0) return $"[E] Asar carne ({Count(Supply.RawMeat)}) · [Z] Dormir";
+                    if (Count(Supply.DirtyWater) > 0) return $"[E] Hervir agua sucia ({Count(Supply.DirtyWater)}) · [Z] Dormir";
+                    if (Count(Supply.Shoots) > 0) return $"[E] Asar un brote ({Count(Supply.Shoots)}) · [Z] Dormir";
+                    return "[Z] Dormir junto al fogón · trae carne, brotes o agua para cocinar";
                 case Structure.Shelter:
                 case Structure.Cabin:
                     return IsNight ? "[E] Dormir hasta el amanecer y guardar" : "[E] Descansar 2 horas y guardar";
@@ -409,11 +437,12 @@ namespace ChronoWild.Survival
                     glow.transform.SetParent(root, false);
                     glow.transform.localPosition = Vector3.up * .55f;
                     glow.type = LightType.Point;
-                    glow.range = 7;
-                    glow.intensity = 2.2f;
+                    glow.range = 9f;
+                    glow.intensity = 2.6f;
                     glow.color = new Color(1, .48f, .14f);
                     glow.shadows = LightShadows.None;
                     AddFlame(root, Vector3.up * .22f, 1f);
+                    root.gameObject.AddComponent<Game.FireHazard>().radius = .62f;
                     break;
                 case Structure.Shelter:
                     Pole(root, new Vector3(-.95f, .03f, .82f), new Vector3(-.95f, 1.62f, .82f), .09f);

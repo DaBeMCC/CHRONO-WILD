@@ -2,17 +2,15 @@ using System.Text;
 using ChronoWild.Player;
 using ChronoWild.World;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 
 namespace ChronoWild.Diagnostics
 {
     /// <summary>
     /// Debug overlay: average/minimum FPS, memory, position, nearest POI and route timer.
-    /// F1 hides it. Meant for measuring on the test machine, not for the final game.
     /// The text is rebuilt four times per second into a cached GUIContent: rebuilding it in every
     /// OnGUI call allocated ~31 KB per frame (boxing in AppendFormat + ToString + IMGUI temps).
-    /// Hidden by default in release builds.
+    /// Enabled through display settings.
     /// </summary>
     public class PerformanceOverlay : MonoBehaviour
     {
@@ -21,7 +19,18 @@ namespace ChronoWild.Diagnostics
 
         public bool HiddenByInterface { get; set; }
 
-        bool visible = Debug.isDebugBuild;
+        const string Preference = "cw_show_performance";
+        static bool? visible;
+        public static bool ShowPerformance
+        {
+            get => visible ?? (visible = PlayerPrefs.GetInt(Preference, 0) != 0).Value;
+            set
+            {
+                visible = value;
+                PlayerPrefs.SetInt(Preference, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
         const float TextRefresh = .25f;
         float textAt = -1f;
         readonly GUIContent content = new GUIContent();
@@ -43,8 +52,7 @@ namespace ChronoWild.Diagnostics
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
-                visible = !visible;
+            if (!ShowPerformance) return;
 
             float dt = Time.unscaledDeltaTime;
             accumulated += dt;
@@ -62,7 +70,7 @@ namespace ChronoWild.Diagnostics
 
         void OnGUI()
         {
-            if (!visible || HiddenByInterface || Time.timeScale == 0f)
+            if (!ShowPerformance || HiddenByInterface || Time.timeScale == 0f)
                 return;
             if (style == null)
                 style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 14, richText = false };

@@ -157,15 +157,17 @@ namespace ChronoWild.EditorTools
                 ["FirePit"] = SurvivalMaterial("FirePit", "FirePit", .5f),
                 ["Bucket"] = SurvivalMaterial("Bucket", "Bucket", .6f),
                 ["Rock"] = SurvivalMaterial("Rock", "Rock", .5f),
+                ["Flint"] = SurvivalMaterial("Flint", "Flint", .55f),
                 ["Branch"] = SurvivalMaterial("Branch", "Branch", .4f),
                 ["Fiber"] = SurvivalMaterial("Fiber", "Fiber", .15f),
                 ["Char"] = SurvivalMaterial("Char", null, .1f, new Color(.05f, .04f, .035f)),
                 ["DryoSkin"] = SurvivalMaterial("DryoSkin", "DryoSkin", .38f),
                 ["DryoBelly"] = SurvivalMaterial("DryoBelly", "DryoBelly", .3f),
                 ["DryoEye"] = SurvivalMaterial("DryoEye", null, .85f, new Color(.02f, .015f, .01f)),
-                ["MeatRaw"] = SurvivalMaterial("MeatRaw", "MeatRaw", .62f),
-                ["MeatCooked"] = SurvivalMaterial("MeatCooked", "MeatCooked", .45f),
-                ["Bone"] = SurvivalMaterial("Bone", null, .35f, new Color(.86f, .81f, .7f)),
+                ["MeatRaw"] = SurvivalMaterial("MeatRaw", "MeatRaw", .72f),
+                ["MeatCooked"] = SurvivalMaterial("MeatCooked", "MeatCooked", .5f),
+                ["MeatFat"] = SurvivalMaterial("MeatFat", "MeatFat", .55f),
+                ["Bone"] = SurvivalMaterial("Bone", null, .35f, new Color(.78f, .72f, .6f)),
             };
             string[] models = { "SM_Log", "SM_Stick", "SM_Stump", "SM_FirePit", "SM_Bucket", "SM_MeatRaw", "SM_MeatCooked",
                 "SM_StoneAxe", "SM_Spear", "SM_Club", "SM_Torch", "SM_Stone_A", "SM_Stone_B", "SM_Stone_C", "SK_Dryosaurus" };
@@ -309,6 +311,34 @@ namespace ChronoWild.EditorTools
             material.SetFloat("_Smoothness", source.HasProperty("_Glossiness") ? source.GetFloat("_Glossiness") : .5f);
             AssetDatabase.CreateAsset(material, path);
             return material;
+        }
+
+        const string Endgame = "50 Final del juego";
+
+        /// <summary>Survival rules on top of the story: hazards, hidden parts, predators and the ending.</summary>
+        [MenuItem("CHRONO WILD/World/Install Survival Endgame (Hazards, Hunt, Predators, Ending)")]
+        public static void InstallEndgame()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            var player = Object.FindAnyObjectByType<DebugFirstPersonController>();
+            if (player == null)
+                throw new InvalidOperationException("Open Jurassic Wetland first.");
+            if (player.GetComponent<Game.PlayerHazards>() == null)
+                Undo.AddComponent<Game.PlayerHazards>(player.gameObject);
+            var previous = GameObject.Find(Endgame);
+            if (previous != null)
+                Undo.DestroyObjectImmediate(previous);
+            var root = new GameObject(Endgame);
+            Undo.RegisterCreatedObjectUndo(root, "Install survival endgame");
+            root.AddComponent<Game.PartHunt>();
+            var predators = root.AddComponent<Game.PredatorDirector>();
+            predators.raptorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ChronoWild/Prefabs/Raptor.prefab");
+            root.AddComponent<Game.EndGameDirector>();
+            root.AddComponent<Game.SurvivalDirector>();
+            root.AddComponent<Game.StarterGuide>();
+            if (player.GetComponent<Game.ThreatSense>() == null)
+                Undo.AddComponent<Game.ThreatSense>(player.gameObject);
+            EditorSceneManager.MarkSceneDirty(scene);
         }
 
         static Material CampMaterial(string name, Color color)
