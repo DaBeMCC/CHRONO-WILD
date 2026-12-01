@@ -57,8 +57,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Flint
+    second: {fileID: 2100000, guid: b878f415925015c3d8cb2f6e8815691d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MeatCooked
     second: {fileID: 2100000, guid: 429e999080b5d0e58a9f7ef21fed31de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MeatFat
+    second: {fileID: 2100000, guid: 0052c32e4850edc2099a451d37788106, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
