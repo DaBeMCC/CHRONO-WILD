@@ -66,3 +66,9 @@ __pycache__/
 /[Tt]ools/
 /Assets/_Game/Editor/Art/
 /Assets/_Game/Editor/Art.meta
+
+# Release builds and test output
+/Build_Final/
+/PlaytestReports/
+/Presentation_Package/
+Presentation_Package.zip

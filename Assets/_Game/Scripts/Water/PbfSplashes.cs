@@ -51,6 +51,12 @@ namespace ChronoWild.Water
 
         void OnEnable()
         {
+            // WebGL has no compute shaders: the water still renders, without simulated ripples/splashes.
+            if (!SystemInfo.supportsComputeShaders)
+            {
+                enabled = false;
+                return;
+            }
             Instance = this;
             bool low = GraphicsTier.IsLow;
             maxParticles = low ? lowMaxParticles : highMaxParticles;
