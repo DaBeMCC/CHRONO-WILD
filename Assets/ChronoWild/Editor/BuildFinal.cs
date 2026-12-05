@@ -26,8 +26,9 @@ namespace ChronoWild.EditorTools
 
         public static string Web()
         {
-            // Gzip with a JavaScript fallback: plays from any web server without special headers.
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            // Brotli (smaller than Gzip: every file stays under itch.io's 200 MB limit) with a
+            // JavaScript fallback, so it plays from any web server without special headers.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             return Build(BuildTarget.WebGL, BuildTargetGroup.WebGL, "WebGL", "");

@@ -42,7 +42,9 @@ namespace ChronoWild.Core
                 if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode) Restore();
             };
 #endif
-            Apply((GraphicsPreset)PlayerPrefs.GetInt(Key, (int)GraphicsPreset.Alto));
+            // The browser has less GPU budget than a desktop build: start the web version on Medio.
+            var fallback = Application.platform == RuntimePlatform.WebGLPlayer ? GraphicsPreset.Medio : GraphicsPreset.Alto;
+            Apply((GraphicsPreset)PlayerPrefs.GetInt(Key, (int)fallback));
         }
 
         public static void Set(GraphicsPreset preset)
