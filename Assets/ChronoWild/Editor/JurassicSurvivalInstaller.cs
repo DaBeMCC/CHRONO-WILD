@@ -92,8 +92,9 @@ namespace ChronoWild.EditorTools
             settings.FindProperty("freshWoodMaterial").objectReferenceValue = CampMaterial("M_Camp_CutWood", new Color(.67f, .43f, .24f));
             var weave = CampMaterial("M_Camp_Weave", new Color(.55f, .61f, .36f));
             weave.SetFloat("_Cull", 0);
-            var litter = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/Vegetation/MossLighting/M_DampForestLitter.mat");
-            weave.SetTexture("_BaseMap", litter.GetTexture("_BaseMap"));
+            weave.SetTexture("_BaseMap", Texture("Fiber", "Albedo", TextureImporterType.Default, true));
+            weave.SetTexture("_BumpMap", Texture("Fiber", "Normal", TextureImporterType.NormalMap, false));
+            weave.EnableKeyword("_NORMALMAP");
             EditorUtility.SetDirty(weave);
             settings.FindProperty("wovenRoofMaterial").objectReferenceValue = weave;
             AssetDatabase.SaveAssetIfDirty(weave);
@@ -157,7 +158,7 @@ namespace ChronoWild.EditorTools
                 ["FirePit"] = SurvivalMaterial("FirePit", "FirePit", .5f),
                 ["Bucket"] = SurvivalMaterial("Bucket", "Bucket", .6f),
                 ["Rock"] = SurvivalMaterial("Rock", "Rock", .5f),
-                ["Flint"] = SurvivalMaterial("Flint", "Flint", .55f),
+                ["Flint"] = SurvivalMaterial("Flint", "Flint", .37f),
                 ["Branch"] = SurvivalMaterial("Branch", "Branch", .4f),
                 ["Fiber"] = SurvivalMaterial("Fiber", "Fiber", .15f),
                 ["Char"] = SurvivalMaterial("Char", null, .1f, new Color(.05f, .04f, .035f)),

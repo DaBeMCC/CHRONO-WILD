@@ -3,7 +3,12 @@ guid: 4ea438aa90a0bb3aaac67db611c269eb
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PielSalamandra
+    second: {fileID: 2100000, guid: 5fe78acf62a34390b9fb631810535e89, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

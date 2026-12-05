@@ -3,7 +3,12 @@ guid: 2159afb59dca754b286c69e78591e552
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PielHoplosuchus
+    second: {fileID: 2100000, guid: affb1a81f884434a9f8c31ba87fd9d71, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
