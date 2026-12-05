@@ -4,7 +4,7 @@
 
 Juego de supervivencia en primera persona hecho en Unity 6 (URP) para Windows, Linux y navegador.
 
-**▶ Juégalo en el navegador: [belial11.itch.io/chrono-wild](https://belial11.itch.io/chrono-wild?secret=F8SuTSRLVSze1gNv0KMHWM6McOs)**
+**▶ Juégalo en el navegador: [belial11.itch.io/chrono-wild](https://belial11.itch.io/chrono-wild)**
 
 ![La máquina del tiempo cae sobre la isla](Media/01_caida_de_la_maquina.jpg)
 
@@ -15,7 +15,7 @@ Juego de supervivencia en primera persona hecho en Unity 6 (URP) para Windows, L
 
 ## Cómo ejecutarlo
 
-No hace falta tener Unity. La forma más rápida es jugarlo en el navegador desde [itch.io](https://belial11.itch.io/chrono-wild?secret=F8SuTSRLVSze1gNv0KMHWM6McOs). Para las versiones de escritorio, descarga el paquete (`Presentation_Package.zip`) y descomprímelo.
+No hace falta tener Unity. La forma más rápida es jugarlo en el navegador desde [itch.io](https://belial11.itch.io/chrono-wild). Para las versiones de escritorio, descarga el paquete (`Presentation_Package.zip`) y descomprímelo.
 
 | Plataforma | Cómo abrirlo |
 |---|---|
