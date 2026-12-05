@@ -259,7 +259,7 @@ namespace ChronoWild.Survival
             {
                 if (!part) yield break;
                 float t = elapsed / .32f;
-                float offset = t < .78f ? 1f - Mathf.Pow(t / .78f, 2f) : .085f * Mathf.Sin(Mathf.PI * (t - .78f) / .22f);
+                float offset = t < .72f ? 1f - Mathf.Pow(t / .72f, 2f) : .095f * Mathf.Sin(Mathf.PI * (t - .72f) / .28f);
                 part.localPosition = seat + lift * offset;
                 part.localRotation = rest * Quaternion.Euler(0, 0, 6f * offset);
                 yield return null;
@@ -505,8 +505,12 @@ namespace ChronoWild.Survival
                             LogPiece(root, new Vector3(x * 1.05f, .15f + i * .27f, -1.5f), false, .95f);
                     LogPiece(root, new Vector3(0, 1.56f, -1.5f), false, 3.3f);
                     LogPiece(root, new Vector3(0, 1.83f, -1.5f), false, 3.3f);
-                    for (int i = 0; i < 7; i++)
-                        LogPiece(root, new Vector3(0, 2.02f + i * .07f, -1.75f + i * .58f), false, 3.6f);
+                    const int roofLogs = 15;
+                    for (int i = 0; i < roofLogs; i++)
+                    {
+                        float depth = i / (float)(roofLogs - 1);
+                        LogPiece(root, new Vector3(0, 2.02f + depth * .42f, Mathf.Lerp(-1.75f, 1.73f, depth)), false, 3.6f);
+                    }
                     break;
             }
             return root;
@@ -516,7 +520,9 @@ namespace ChronoWild.Survival
         {
             var log = CreateLogModel("Tronco", root).transform;
             log.localPosition = position;
-            log.localRotation = alongZ ? Quaternion.Euler(0, 90, 0) : Quaternion.identity;
+            // Roll each log around its own axis to avoid repeating the same bark face.
+            float roll = Mathf.Repeat(position.x * 137f + position.y * 271f - position.z * 173f, 360f);
+            log.localRotation = Quaternion.Euler(roll, alongZ ? 90 : 0, 0);
             log.localScale = new Vector3(length / LogLength, 1, 1);
             var capsule = log.gameObject.AddComponent<CapsuleCollider>();
             capsule.direction = 0;

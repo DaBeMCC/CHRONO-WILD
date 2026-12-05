@@ -22,6 +22,7 @@ namespace ChronoWild.Player
         bool firstPerson = true;
         float airTime;
         Vector3 lastPosition;
+        Vector3 travelDirection;
 
         public bool FirstPerson
         {
@@ -45,12 +46,24 @@ namespace ChronoWild.Player
 
         void Update()
         {
-            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
             Vector3 velocity = (transform.position - lastPosition) / dt;
             lastPosition = transform.position;
             velocity.y = 0f;
             float speed = velocity.magnitude;
-            if (speed > 20f) speed = 0f;   // a teleport, not a run
+            if (speed > 20f)
+            {
+                speed = 0f;
+                travelDirection = Vector3.zero;
+            }
+            else if (speed > .6f)
+            {
+                float blend = 1f - Mathf.Exp(-14f * dt);
+                travelDirection = Vector3.Lerp(travelDirection, velocity.normalized, blend);
+            }
+            else
+                travelDirection = Vector3.zero;
 
             bool grounded = body == null || body.isGrounded ||
                             Physics.Raycast(transform.position + Vector3.up * 0.2f, Vector3.down, 0.45f, ~0, QueryTriggerInteraction.Ignore);
@@ -58,15 +71,15 @@ namespace ChronoWild.Player
 
             if (animator != null)
             {
-                animator.SetFloat(SpeedId, speed, 0.12f, dt);
+                animator.SetFloat(SpeedId, speed, speed > animator.GetFloat(SpeedId) ? .09f : .16f, dt);
                 animator.SetBool(GroundedId, airTime < airborneDelay);
             }
 
             // Seen from behind, the body faces the way it moves; at rest (and in first person) it faces the view.
             if (model != null)
             {
-                Quaternion target = !firstPerson && speed > 0.6f
-                    ? Quaternion.LookRotation(velocity.normalized, Vector3.up)
+                Quaternion target = !firstPerson && travelDirection.sqrMagnitude > .001f
+                    ? Quaternion.LookRotation(travelDirection, Vector3.up)
                     : transform.rotation;
                 model.rotation = Quaternion.RotateTowards(model.rotation, target, turnSpeed * dt);
             }

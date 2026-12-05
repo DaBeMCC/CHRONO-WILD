@@ -42,6 +42,10 @@ namespace ChronoWild.Survival
         Terrain terrain;
         Player.DebugFirstPersonController playerController;
 
+        Transform hindL, hindR;
+        Quaternion hindLRest, hindRRest;
+        float travelSpeed;
+
         void Awake()
         {
             home = transform.position;
@@ -49,6 +53,8 @@ namespace ChronoWild.Survival
             terrain = Terrain.activeTerrain;
             foreach (var t in GetComponentsInChildren<Transform>())
             {
+                if (t.name == "PieL") hindL = t;
+                if (t.name == "PieR") hindR = t;
                 if (t.name.StartsWith("Body")) body = t;
                 else if (t.name.StartsWith("Head")) head = t;
                 else if (t.name.StartsWith("Tail")) tail = t;
@@ -59,6 +65,8 @@ namespace ChronoWild.Survival
             if (tail) tailRest = tail.localRotation;
             if (legL) legLRest = legL.localRotation;
             if (legR) legRRest = legR.localRotation;
+            if (hindL) hindLRest = hindL.localRotation;
+            if (hindR) hindRRest = hindR.localRotation;
             if (body) bodyRest = body.localPosition;
             // All parts hang from one pivot so the whole animal can lean and pitch as a unit.
             // (The outer "Modelo" stays free for the hit flinch, which jolts the root's first child.)
@@ -152,13 +160,19 @@ namespace ChronoWild.Survival
 
         void Move(float dt)
         {
-            if (speed < .01f)
+            travelSpeed = 0f;
+            if (speed < .01f || dt <= 0f)
             {
                 Ground();
                 return;
             }
-            Vector3 next = transform.position + heading * speed * dt;
-            bool blocked = Physics.Raycast(transform.position + Vector3.up * .45f, heading, 1.1f,
+            var facing = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading),
+                (mode == Mode.Flee ? 420f : 140f) * dt);
+            transform.rotation = facing;
+            Vector3 forward = facing * Vector3.forward;
+            float alignment = Mathf.Clamp01(Vector3.Dot(forward, heading));
+            Vector3 next = transform.position + forward * (speed * alignment * dt);
+            bool blocked = Physics.Raycast(transform.position + Vector3.up * .45f, forward, 1.1f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (swampResident && Flat(next - home).sqrMagnitude > homeRadius * homeRadius)
             {
@@ -171,10 +185,10 @@ namespace ChronoWild.Survival
                 heading = Quaternion.Euler(0, Random.value < .5f ? 110f : -110f, 0) * heading;
                 return;
             }
+            travelSpeed = speed * alignment;
             transform.position = next;
             Ground();
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading),
-                (mode == Mode.Flee ? 420f : 140f) * dt);
+
         }
 
         void Ground()
@@ -191,15 +205,18 @@ namespace ChronoWild.Survival
         {
             if (dt <= 0)
                 return;
-            float pace = speed / Mathf.Max(.01f, fleeSpeed);
+            float pace = travelSpeed / Mathf.Max(.01f, fleeSpeed);
             // Longer, slower strides when walking; quick ones when sprinting (cadence grows slower than speed).
-            stride += dt * (2.6f + Mathf.Sqrt(speed) * 3.1f);
-            float moving = Mathf.Clamp01(speed / .3f);
+            stride += dt * travelSpeed * (swampResident ? 16f : Mathf.Lerp(5.5f, 2.5f, pace));
+            float moving = Mathf.Clamp01(travelSpeed / .3f);
             float swing = Mathf.Lerp(18f, 46f, pace) * moving;
             // Legs: fast forward swing, slower push back (a bit of lift on the forward swing).
             float l = Mathf.Sin(stride), r = Mathf.Sin(stride + Mathf.PI);
             if (legL) legL.localRotation = legLRest * Quaternion.Euler(Gait(l) * swing, 0, 0);
             if (legR) legR.localRotation = legRRest * Quaternion.Euler(Gait(r) * swing, 0, 0);
+
+            if (hindL) hindL.localRotation = hindLRest * Quaternion.Euler(Gait(r) * swing * .65f, 0, 0);
+            if (hindR) hindR.localRotation = hindRRest * Quaternion.Euler(Gait(l) * swing * .65f, 0, 0);
 
             float yaw = transform.eulerAngles.y;
             float rate = Mathf.DeltaAngle(lastYaw, yaw) / dt;
@@ -221,7 +238,7 @@ namespace ChronoWild.Survival
             grazeBlend = Mathf.MoveTowards(grazeBlend, mode == Mode.Graze && watch < .5f ? 1 : 0, dt * 1.5f);
             if (head)
             {
-                float peck = mode == Mode.Graze ? Mathf.Max(0, Mathf.Sin(Time.time * 2.3f + home.x)) * 12f : 0;
+                float peck = !swampResident && mode == Mode.Graze ? Mathf.Max(0, Mathf.Sin(Time.time * 2.3f + home.x)) * 12f : 0;
                 // Head stabilised while running (counters the body bob), turned toward the player when watching.
                 float look = 0, lift = 0;
                 if (player && watch > 0)
@@ -231,7 +248,7 @@ namespace ChronoWild.Survival
                     lift = -14f * watch;
                 }
                 float steady = -Mathf.Sin(stride * 2f) * 3f * pace - pitch * .6f;
-                head.localRotation = headRest * Quaternion.Euler(grazeBlend * 48f * (1 - watch) + peck * (1 - watch) + steady + lift, look - yawRate * .04f, 0);
+                head.localRotation = headRest * Quaternion.Euler(grazeBlend * (swampResident ? 9f : 48f) * (1 - watch) + peck * (1 - watch) + steady + lift, look - yawRate * .04f, 0);
             }
             if (tail)
             {

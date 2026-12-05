@@ -320,10 +320,10 @@ namespace ChronoWild.Survival
         static string Materials(int wood,int stone,int fibre,int logs)
         {
             var lines = new List<string>();
-            if (wood>0) lines.Add("Madera  ×"+wood);
-            if (stone>0) lines.Add("Piedra  ×"+stone);
-            if (fibre>0) lines.Add("Fibra  ×"+fibre);
-            if (logs>0) lines.Add("Troncos  ×"+logs);
+            if (wood>0) lines.Add("Madera (ramas)  ×"+wood);
+            if (stone>0) lines.Add("Piedra (rocas sueltas)  ×"+stone);
+            if (fibre>0) lines.Add("Fibra (helechos)  ×"+fibre);
+            if (logs>0) lines.Add("Troncos (tala)  ×"+logs);
             return string.Join("\n",lines);
         }
 

@@ -366,6 +366,8 @@ namespace ChronoWild.Survival
             nearbyCamp = null;
             nearbyWater = false;
             float nearest = float.PositiveInfinity;
+            ResourcePickup spotted = null;
+            float spottingRange = 9f;
             foreach (var pickup in pickups)
                 ConsiderPickup(pickup);
             foreach (var pickup in dropPickups)
@@ -383,6 +385,12 @@ namespace ChronoWild.Survival
 
                 Vector3 delta = pickup.transform.position + Vector3.up * .25f - origin;
                 float distance = delta.magnitude;
+                if (!cache && !weapon && distance > pickup.interactDistance && distance < spottingRange &&
+                    Vector3.Dot(delta, forward) > distance * .94f && !Obstructed(origin, delta, pickup.transform))
+                {
+                    spotted = pickup;
+                    spottingRange = distance;
+                }
                 if (distance >= nearest || distance > pickup.interactDistance ||
                     Vector3.Dot(delta, forward) < distance * .62f)
                     return;
@@ -448,6 +456,8 @@ namespace ChronoWild.Survival
                 nearbyWater = true;
                 Hint = Count(Supply.DirtyWater) >= StackLimit ? "Agua sucia · mochila llena" : "[E] Recoger agua sucia";
             }
+            if (Hint == null && spotted)
+                Hint = $"{spotted.displayName} · {Mathf.CeilToInt(spottingRange)} m";
         }
 
         bool Obstructed(Vector3 origin, Vector3 delta, Transform target) =>
@@ -501,7 +511,7 @@ namespace ChronoWild.Survival
                 Destroy(pickup.gameObject);
             else if (pickup.respawnSeconds > 0)
                 StartCoroutine(Respawn(pickup));
-            Notify($"+{gathered} {SupplyName(supply).ToLowerInvariant()}");
+            Notify(supply == Supply.Fiber ? $"+{gathered} fibra · sirve para atar el hacha · P recetas" : $"+{gathered} {SupplyName(supply).ToLowerInvariant()}");
         }
 
         void OpenCache(ResourcePickup pickup, SupplyCache crate)

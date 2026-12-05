@@ -106,6 +106,9 @@ namespace ChronoWild.Prototype
         [SerializeField, Range(0f, 90f)] float headTurnLimit = 65f;
         float currentSpeed, lastYaw, yawRate, lean, slope, lookWeight;
         Transform[] neckChain, tailChain;
+        Transform chest, jaw, lowerJaw;
+        Vector3 chestRest;
+        Quaternion jawRest, lowerJawRest;
 
         public float StateElapsed => stateElapsed;
         public float EscapeElapsed => escapeElapsed;
@@ -128,6 +131,12 @@ namespace ChronoWild.Prototype
                     animator.gameObject.AddComponent<RaptorAnimationEvents>();
                 // Raptor rig (Neck_1, Tail_1...) or the T-Rex rig (Neck, Tail1...).
                 neckChain = FindBones(animator.transform, "Neck_1", "Neck_2", "Neck_3", "Neck", "Head");
+                var torso = FindBones(animator.transform, "Spine_2", "Torso");
+                if (torso.Length > 0) { chest = torso[0]; chestRest = chest.localScale; }
+                var mandible = FindBones(animator.transform, "Jaw_1");
+                if (mandible.Length > 0) { jaw = mandible[0]; jawRest = jaw.localRotation; }
+                var distal = FindBones(animator.transform, "Jaw_2");
+                if (distal.Length > 0) { lowerJaw = distal[0]; lowerJawRest = lowerJaw.localRotation; }
                 tailChain = FindBones(animator.transform, "Tail_1", "Tail_2", "Tail_3", "Tail_4", "Tail_5", "Tail_6", "Tail_7", "Tail_8",
                     "Tail1", "Tail2", "Tail3", "Tail4", "Tail5");
             }
@@ -406,6 +415,33 @@ namespace ChronoWild.Prototype
             {
                 TrackTarget(dt);
                 TrailTail();
+                AnimateEffort();
+            }
+        }
+
+        void AnimateEffort()
+        {
+            bool biting = state == DinoState.Bite;
+            float load = biting ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(stateElapsed / BiteContact)) : 0f;
+            float effort = Mathf.Clamp01(currentSpeed / Mathf.Max(.01f,chaseSpeed));
+            float breath = Mathf.Sin(Time.time * 2.3f + home.x) * (1f + .5f * effort);
+            if (chest)
+            {
+                float expansion = .012f * breath + .048f * load;
+                chest.localScale = Vector3.Scale(chestRest,new Vector3(1+expansion,1+.6f*expansion,1-.35f*expansion));
+            }
+            if (!biting || neckChain == null || neckChain.Length == 0) return;
+            float snap = Mathf.SmoothStep(0,1,Mathf.InverseLerp(BiteContact-.09f,BiteContact,stateElapsed));
+            float recovery = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(BiteContact,BiteDuration,stateElapsed));
+            float pitch = (-10f*load + 13f*snap*recovery)/neckChain.Length;
+            foreach (var bone in neckChain)
+                bone.rotation = Quaternion.AngleAxis(pitch,transform.right) * bone.rotation;
+            if (jaw)
+            {
+                float gape = Mathf.SmoothStep(0,1,stateElapsed/.2f) * (1-snap);
+                if (lowerJaw) lowerJaw.localRotation = lowerJawRest;
+                var closed = jaw.parent.rotation * jawRest;
+                jaw.rotation = Quaternion.AngleAxis(Mathf.Lerp(-49f, 4f, gape), transform.right) * closed;
             }
         }
 

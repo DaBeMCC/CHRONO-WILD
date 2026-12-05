@@ -34,18 +34,50 @@ namespace ChronoWild.World
         Agent[] agents;
         MeshRenderer[] renderers;
         bool visible = true;
+        Mesh reptileMesh;
+
+        // The shared silhouette has an upper bill. Add a tapered lower bill with
+        // green vertex weights measured from its hinge for the feeding animation.
+        Mesh WithLowerBill()
+        {
+            var result = Instantiate(mesh);
+            var points = new System.Collections.Generic.List<Vector3>(mesh.vertices);
+            var colors = new System.Collections.Generic.List<Color>(mesh.colors);
+            var normals = new System.Collections.Generic.List<Vector3>(mesh.normals);
+            var faces = new System.Collections.Generic.List<int>(mesh.triangles);
+            int first = points.Count;
+            points.AddRange(new[] { new Vector3(-.075f,-.025f,.73f), new Vector3(.075f,-.025f,.73f),
+                new Vector3(0,-.13f,.82f), new Vector3(0,-.025f,1.52f) });
+            colors.AddRange(new[]{Color.black,Color.black,new Color(0,.1f,0),Color.green});
+            normals.AddRange(new[]{Vector3.left,Vector3.right,Vector3.down,Vector3.forward});
+            foreach (int i in new[]{0,2,3, 1,3,2, 0,3,1, 0,1,2}) faces.Add(first+i);
+            result.SetVertices(points);
+            result.SetColors(colors);
+            result.SetNormals(normals);
+            result.SetTriangles(faces,0);
+            result.bounds = new Bounds(result.bounds.center,result.bounds.size + Vector3.up * 2f);
+            return result;
+        }
+
+        void OnDestroy()
+        {
+            if (reptileMesh) Destroy(reptileMesh);
+        }
 
         void Start()
         {
             var rng = new System.Random(seed);
             float R() => (float)rng.NextDouble();
+            if (mesh && material && material.HasProperty("_FlapRate") && scale.x >= 1f)
+                reptileMesh = WithLowerBill();
+            var properties = new MaterialPropertyBlock();
             agents = new Agent[count];
             renderers = new MeshRenderer[count];
             for (int i = 0; i < count; i++)
             {
                 var go = new GameObject("Creature " + i);
                 go.transform.SetParent(transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshFilter>().sharedMesh = reptileMesh ? reptileMesh : mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = material;
                 renderers[i] = renderer;
@@ -66,6 +98,11 @@ namespace ChronoWild.World
                     heightPhase = R() * Mathf.PI * 2f,
                     heightRate = Mathf.Lerp(0.08f, 0.2f, R())
                 };
+                properties.SetFloat("_FlightPhase", agents[i].phaseA);
+                properties.SetFloat("_HuntPhase", agents[i].heightPhase);
+                properties.SetFloat("_HuntRate", agents[i].heightRate);
+                properties.SetFloat("_Reptile", reptileMesh ? 1f : 0f);
+                renderer.SetPropertyBlock(properties);
             }
         }
 
@@ -89,7 +126,7 @@ namespace ChronoWild.World
             }
             if (!visible)
                 return;
-            float t = Time.timeSinceLevelLoad;
+            float t = Time.time;
             for (int i = 0; i < agents.Length; i++)
             {
                 ref Agent a = ref agents[i];

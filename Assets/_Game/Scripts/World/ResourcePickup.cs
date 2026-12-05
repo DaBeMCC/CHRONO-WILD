@@ -20,6 +20,18 @@ namespace ChronoWild.World
 
         public bool IsAvailable => gameObject.activeSelf;
 
+        void Start()
+        {
+            if (itemId != "fiber") return;
+            var tint = new MaterialPropertyBlock();
+            foreach (var foliage in GetComponentsInChildren<Renderer>(true))
+            {
+                foliage.GetPropertyBlock(tint);
+                tint.SetColor("_BaseColor", new Color(1.34f, 1.12f, .66f));
+                foliage.SetPropertyBlock(tint);
+            }
+        }
+
         void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.6f);

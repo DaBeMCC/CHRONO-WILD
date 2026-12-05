@@ -231,6 +231,9 @@ namespace ChronoWild.Game
             flinching.Remove(body);
         }
 
+        /// <summary>Freezes the game for a moment on an impact (hitstop): the brain reads it as weight.</summary>
+        public static void Freeze(float seconds) => Host.StartCoroutine(Host.HitStop(seconds));
+
         IEnumerator HitStop(float seconds)
         {
             if (Time.timeScale < .99f)

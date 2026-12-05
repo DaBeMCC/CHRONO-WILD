@@ -243,6 +243,7 @@ namespace ChronoWild.Survival
                     {
                         solidContact = true;
                         ChronoWild.Health.CameraShake.Main?.Kick(direction, .28f, .2f);
+                        Game.HitReaction.Freeze(tree.Falling ? .09f : .045f); // the axe bites: a short hitstop
                         Game.SurvivalDirector.Instance?.HearWork(tree.Falling ? 8f : 3f);
                         SurvivalSounds.Play(Cue.Chop, .7f, hit.point, 1f + .025f * tree.Remaining);
                         Notify(tree.Falling ? "¡Cuidado, cae el árbol!" : "Golpe en el tronco");
@@ -400,13 +401,13 @@ namespace ChronoWild.Survival
             var idlePos = new Vector3(.30f, -.36f, .56f);
             var idleRot = Pose(new Vector3(-.12f, .93f, .34f), new Vector3(-.25f, .3f, .92f));
             // Wind-up: drawn back over the right shoulder, head behind, edge leading.
-            var liftPos = new Vector3(.38f, -.2f, .5f);
+            var liftPos = new Vector3(.43f, -.17f, .43f);
             var liftRot = Pose(new Vector3(.38f, .86f, -.22f), new Vector3(-.62f, .22f, .75f));
             // Contact: a diagonal swing from the upper right; edge biting straight ahead.
-            var hitPos = new Vector3(.40f, -.4f, .62f);
+            var hitPos = new Vector3(.29f, -.34f, .74f);
             var hitRot = Pose(new Vector3(-.8f, .45f, .38f), new Vector3(.3f, -.2f, .93f));
             // Miss: the head keeps going left and around.
-            var throughPos = new Vector3(.22f, -.46f, .54f);
+            var throughPos = new Vector3(.07f, -.49f, .59f);
             var throughRot = Pose(new Vector3(-.78f, -.32f, .52f), new Vector3(-.3f, -.75f, -.6f));
             // Halfway through the strike the haft points up and forward, edge leading down and left.
             var midRot = Pose(new Vector3(-.2f, .75f, .6f), new Vector3(-.4f, -.6f, .7f));
@@ -428,7 +429,7 @@ namespace ChronoWild.Survival
             {
                 // The strike accelerates (ease in) along an arc bowed up and out.
                 float p = Mathf.InverseLerp(lift, strike, t);
-                p = p * p * p;
+                p *= p;
                 Vector3 mid = (liftPos + hitPos) * .5f + new Vector3(.04f, .06f, .06f);
                 position = Bezier(liftPos, mid, hitPos, p);
                 rotation = p < .5f ? Quaternion.Slerp(liftRot, midRot, p * 2f) : Quaternion.Slerp(midRot, hitRot, p * 2f - 1f);
@@ -437,11 +438,10 @@ namespace ChronoWild.Survival
             {
                 // Bite: hold for a beat (hit-stop), rebound a little, then recover.
                 float p = Mathf.InverseLerp(strike, 1f, t);
-                float hold = Mathf.InverseLerp(0f, .12f, p);
-                float rebound = Mathf.Sin(Mathf.Clamp01(Mathf.InverseLerp(.12f, .35f, p)) * Mathf.PI) * .035f;
+                float rebound = Mathf.Sin(Mathf.InverseLerp(.08f, .37f, p) * Mathf.PI);
                 float back = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.3f, 1f, p));
-                position = Vector3.Lerp(hitPos + new Vector3(.01f, .015f, -.03f) * rebound / .035f * (hold >= 1 ? 1 : 0), idlePos, back);
-                rotation = Quaternion.Slerp(hitRot * Quaternion.Euler(-6f * rebound / .035f, 0, 0), idleRot, back);
+                position = Vector3.Lerp(hitPos + new Vector3(.025f, .035f, -.064f) * rebound, idlePos, back);
+                rotation = Quaternion.Slerp(hitRot * Quaternion.Euler(-9f * rebound, 0, 0), idleRot, back);
             }
             else
             {
